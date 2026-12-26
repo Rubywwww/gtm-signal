@@ -1,0 +1,22 @@
+.weekly {color:var(--body)}
+.weekly h2,.weekly h3,.weekly b {color:var(--fg)}
+.wkIntro,.lane h2 {display:flex;align-items:center;justify-content:space-between}
+.wkIntro {flex-wrap:wrap;gap:16px;padding:8px 0 20px}
+.wkIntro h2 {font-size:36px;letter-spacing:-.04em;margin:0}
+.weekly strong {color:var(--acc);font-size:12px;text-transform:uppercase;letter-spacing:.07em}
+.weekly summary {cursor:pointer;color:var(--acc);font-weight:600}
+.weekly .guide {background:var(--acc-soft);padding:14px 18px;border-radius:var(--r);margin-bottom:24px}
+.library,.firm {border-top:1px solid var(--line);padding:12px 0}
+.lanes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.lane h2 {border-bottom:2px solid var(--fg);padding-bottom:8px}
+.lane h2 small {font-weight:500}
+.lane article {background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:10px}
+.lane h3 {font-size:21px;letter-spacing:-.02em;margin:4px 0 8px}
+.lane p {margin:6px 0 16px}
+.lane:nth-child(2) strong,.result {color:var(--nur)}
+.lane:last-child strong {color:var(--act)}
+.firm button {font-weight:650;background:none;border:0;padding:0;color:var(--acc)}
+.firm span {display:block;font-size:13px;margin:2px 0 6px}
+.firm details,.result {font-size:13px;margin-top:6px}
+.result {background:var(--nur-soft);border-radius:6px;padding:9px 12px;font-weight:600}
+@media(max-width:720px){.lanes{grid-template-columns:1fr}.lane article{padding:14px}}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GTM Signal Platform</title>
+<title>GTM Decision Engine</title>
 <style>
 :root{
   --bg:#fbfaf7;--panel:#ffffff;--fg:#1d1d1b;--body:#45443f;--quiet:#7a786f;--line:#e6e3da;--soft:#f2efe7;
@@ -120,11 +120,12 @@ nav.tabs button{padding:9px 10px;font-size:14px}
 .parts{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-top:6px;font-size:12px;white-space:nowrap}
 .parts b{float:right;margin-left:4px}
 </style>
+<link rel="stylesheet" href="weekly.css">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>GTM Signal Platform</h1>
+    <h1>GTM Decision Engine</h1>
     <span class="badge">Interactive prototype · Fictional data · Simulated integrations</span>
   </header>
 
@@ -141,6 +142,9 @@ nav.tabs button{padding:9px 10px;font-size:14px}
   <footer>Built as a portfolio demo. The scoring logic mirrors a real internal tool; the weights are rounded examples and the data is made up.</footer>
 </div>
 
+<script src="products.js"></script>
+<script src="decision.js"></script>
+<script src="weekly.js"></script>
 <script>
 (function(){
 'use strict';
@@ -183,9 +187,11 @@ var ACCOUNTS = [
   {id:'or',name:'Oakridge Re',list:'Insurers'},
   {id:'qa',name:'Quillstone Audit',list:'Audit'},
   {id:'hb',name:'Hartley Byrne LLP',list:'Audit'},
+  {id:'cf',name:'Cairnfield Audit',list:'Audit'},
+  {id:'el',name:'Elmstead Assurance',list:'Audit'},
   {id:'pv',name:'Penrose & Vale',list:'Audit'}
 ];
-var ACC_EXTRA={nw:['Payments',4,'Mar'],ll:['Lending',2,'Jun'],kw:['Digital wallet',1,'Aug'],bw:['Retail bank',6,'Feb'],cb:['Building society',3,'Jul'],mt:['Private bank',2,'Apr'],hi:['Commercial lines',3,'May'],fm:['Mutual insurer',1,'Sep'],or:['Reinsurer',0,'Oct'],qa:['Mid-tier audit',5,'Mar'],hb:['Audit and tax',2,'Jun'],pv:['Boutique audit',1,'Sep']};
+var ACC_EXTRA={cf:['Regional practice',1,'May'],el:['Assurance',3,'May'],nw:['Payments',4,'Mar'],ll:['Lending',2,'Jun'],kw:['Digital wallet',1,'Aug'],bw:['Retail bank',6,'Feb'],cb:['Building society',3,'Jul'],mt:['Private bank',2,'Apr'],hi:['Commercial lines',3,'May'],fm:['Mutual insurer',1,'Sep'],or:['Reinsurer',0,'Oct'],qa:['Mid-tier audit',5,'Mar'],hb:['Audit and tax',2,'Jun'],pv:['Boutique audit',1,'Sep']};
 ACCOUNTS.forEach(function(a){var x=ACC_EXTRA[a.id];a.segment=x[0];a.contacts=x[1];a.since=x[2];});
 
 var COMPETITORS = [
@@ -247,6 +253,8 @@ var SIGNALS = [
   ['qa','S3',6,'Attended a partner roundtable'],
   ['hb','F',35,'Partner quoted in the press on AI in audit'],
   ['hb','S3',60,'Visited the product page'],
+  ['cf','E',2,'Advertising for an audit automation specialist'],
+  ['el','S3',3,'Methodology lead attended a review workshop'],
   ['pv','D',70,'Rolled out an internal AI review tool'],
   ['pv','S4',28,'Replied to the direct mail campaign']
 ].map(function(r,i){return {id:'s'+i,acc:r[0],code:r[1],ago:r[2],text:r[3]};});
@@ -279,7 +287,7 @@ var INSIGHTS = [
 ];
 
 /* ---------- helpers ---------- */
-var state = {view:'dashboard',list:'Fintech',acc:null,comp:null,asOf:0,accFilter:'all',search:'',mPri:'all'};
+var state = {product:0,view:'week',list:'Audit',acc:null,comp:null,asOf:0,accFilter:'all',search:'',mPri:'all'};
 var MS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function dateOf(ago){var d=new Date();d.setDate(d.getDate()-ago);return d.getDate()+' '+MS[d.getMonth()];}
@@ -338,6 +346,8 @@ function topSignal(accId,asOf){
 
 function compById(id){return COMPETITORS.filter(function(c){return c.id===id;})[0];}
 function nextStep(r){
+  const decision=planWeek(PRODUCTS[state.product],[r],SIGNALS,state.asOf)[0];
+  if(decision)return esc(decision.task.title);
   if(!state.asOf){
     if(r.acc.id==='hi')return 'Hold until next quarter';
   }
@@ -367,7 +377,7 @@ function historyLog(acc,days){
 }
 
 /* ---------- views ---------- */
-var VIEWS=[['dashboard','Dashboard'],['rankings','Rankings'],['accounts','Accounts'],['competitors','Competitors'],['market','Market'],['insights','Insights'],['how','How it works']];
+var VIEWS=[['week','This week'],['dashboard','Signal dashboard'],['rankings','Rankings'],['accounts','Accounts'],['competitors','Competitors'],['market','Market'],['insights','Insights'],['how','How it works']];
 
 function vHow(){
   var rules=themes.flatMap(t=>Object.keys(CODES).filter(k=>CODES[k].category===t)).map(function(k){var c=CODES[k];return '<tr><td>'+k+'</td><td>'+esc(c.name)+'</td><td class="small muted">'+tag(c.category)+'</td><td class="num">'+c.w+'</td><td>'+(c.trig?'Yes':'')+'</td></tr>';}).join('');
@@ -524,13 +534,17 @@ function vInsights(){
 }
 
 function render(){
-  if(state.view==='dashboard')state.asOf=0;
+  if(['week','dashboard'].includes(state.view)){state.asOf=0;document.getElementById('asof').value=0;}
   document.getElementById('asofLbl').textContent=state.asOf===0?'today':state.asOf+' days ago ('+dateOf(state.asOf)+')';
   var cur=state.view==='account'?'rankings':state.view==='competitor'?'competitors':state.view;
   document.getElementById('tabs').innerHTML=VIEWS.map(function(v){return '<button data-view="'+v[0]+'"'+(cur===v[0]?' aria-current="page"':'')+'>'+v[1]+'</button>';}).join('');
   var C=computeAll(state.asOf), html='';
-  document.querySelector('.timebar').style.display=['dashboard','how'].includes(state.view)?'none':'flex';
-  if(state.view==='how')html=vHow();
+  document.querySelector('.timebar').style.display=['week','dashboard','how'].includes(state.view)?'none':'flex';
+  if(state.view==='week'){
+    const product=PRODUCTS[state.product];
+    html=weeklyView(product,planWeek(product,C,SIGNALS),esc,dateOf);
+  }
+  else if(state.view==='how')html=vHow();
   else if(state.view==='dashboard')html=vDashboard(C);
   else if(state.view==='rankings')html=vRankings(C);
   else if(state.view==='account')html=vAccount();
@@ -541,6 +555,8 @@ function render(){
   else if(state.view==='insights')html=vInsights();
 
   document.getElementById('view').innerHTML=html;
+  const workspace=document.getElementById('workspace');
+  if(workspace)workspace.onchange=()=>{state.product=Number(workspace.value);render();};
   var se=document.getElementById('search');
   if(se){se.oninput=function(){state.search=se.value;render();var n=document.getElementById('search');n.focus();n.setSelectionRange(n.value.length,n.value.length);};}
 }
