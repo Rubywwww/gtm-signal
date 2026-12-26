@@ -19,25 +19,27 @@ Open **Birchweft**. Its proposed Tier 1 is 60 fit points plus 23 signal points. 
 
 ## People and account engagement
 
-Store ABM stage on the contact per product, separately from outreach history. Blank means no engagement evidence.
+| Field | Scope | How to use it |
+|---|---|---|
+| ABM stage | Contact × product | Leave blank until there is evidence. **Aware** means a verified visit or attendance, **Interested** means a positive response, and **Evaluating** means active assessment. Sending outreach or receiving a generic reply does not advance it. |
+| Engagement | Account × product | **Targeted** until someone shows interest. **Engaged** when anyone is Interested. **Evaluating** takes precedence when anyone is Evaluating. |
+| Threading | Account × product | Count distinct Interested or Evaluating contacts. Zero is **None**, one is **Single-threaded**, and two or more across at least two known buying roles is **Multi-threaded**. Multiple contacts with insufficient role diversity show **Limited roles**. |
+| Role coverage | Account × product | Count required roles with an identified contact, including people yet to engage. The drawer lists missing roles. Configure required roles per product. |
+| Lifecycle stage | HubSpot company and contact records | HubSpot owns the commercial relationship. The dashboard never sets lifecycle, promotes an MQL or triggers a sales handoff based on engagement. |
 
-| ABM stage | Evidence |
-|---|---|
-| Aware | Website visit or event attendance |
-| Interested | Positive reply or substantive interaction |
-| Evaluating | Discovery or explicit evaluation |
+Filter **Accounts → Evaluating** and change the threading filter. Moss & Spindle has three known roles but only one evaluator engaged. Ember Quay Hotels has two engaged roles. Both are evaluating. For Moss & Spindle, ask the evaluator to involve finance before sending another broad campaign.
 
-The demo rolls contacts up to account engagement. Aware alone leaves a firm Targeted. Interest from one role makes it Engaged. Two distinct interested job titles indicate Multi-threaded, a proxy for buying roles. An evaluator takes precedence. This is an outbound prioritisation aid, not an automatic MQL or deal. Company engagement remains separate from tier and wave completion.
+Search **People** for **Lin Avery**. The same contact is Aware for Loomyard and has no evidence for Covebeam. For live integration, key evidence by stable HubSpot contact ID and product ID, and roll it up by company ID and product ID. Keep tier and play progress independent. All-products counts represent account–product pairs.
 
-When a deal opens for this product, stop standard plays and remove the associated account and contacts from pre-deal views. Try **Ember Quay Hotels → HubSpot record → Simulate deal**. Reset the demo to reverse it.
+When a deal opens, stop standard plays and remove the account and contacts from pre-deal views for that product only. Try **Ember Quay Hotels → HubSpot record → Simulate deal**. Reset the demo to reverse it.
 
 ## Weekly review
 
-Use the dashboard for work across products. The Slack preview carries scoped engagement counts, pending decisions, seven-day inactivity flags, rep feedback and product-wide quarterly handoff targets. Keep historical pipeline, conversion and revenue reporting in HubSpot.
+Use the dashboard for work across products. The Slack preview carries scoped engagement counts, multi-threaded accounts, single-threaded evaluations, pending decisions, seven-day inactivity flags, rep feedback and product-wide quarterly handoff targets. Keep historical pipeline, conversion and revenue reporting in HubSpot.
 
 ## Follow a sequence
 
-Open **Palegrove Apparel**. Marketing has completed the chocolate mailer. Sales owns the personalised finding email. Mark the second wave complete to see the sequence end while the deal stays at Meeting held. Compare **Moss & Spindle**, where both waves are already complete and the evaluation is still open.
+Open **Palegrove Apparel**. Marketing has completed the chocolate mailer. Sales owns the personalised finding email. Mark the second wave complete to see the sequence end while the account remains Engaged. Compare **Moss & Spindle**, where both waves are already complete and the evaluation is still open.
 
 Use **Edit sequence → Add wave** to queue a follow-up. Each account keeps a snapshot of completed steps. Edits affect pending work for all open accounts in the same tier, including previously finished sequences. Accounts with a deal stay out of standard plays. Progress updates apply only to the selected account, and the last manual completion can be undone. These controls do not send messages.
 

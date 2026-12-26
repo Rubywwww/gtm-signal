@@ -1,5 +1,5 @@
 const stages=['Aware','Interested','Evaluating'];
-const engagement=['Targeted','Engaged','Multi-threaded','Evaluating'];
+const engagement=['Targeted','Engaged','Evaluating'];
 const weights={Intent:15,Growth:8,Change:10,Distress:7};
 function scoreFit(segment,facts){
   const criteria=segment.criteria.map((label,i)=>({label,value:facts.fit[i],points:facts.fit[i]===true?[30,20,10][i]:0}));
@@ -14,13 +14,17 @@ function scoreFit(segment,facts){
   const tier=criteria[0].value!==true||fit<40?null:fit>=50&&total>=80?1:total>=60?2:3;
   return {criteria,signals,fit,timing,total,tier};
 }
-function personStage(status){
-  return ({Visited:'Aware',Attended:'Aware',Replied:'Interested',Met:'Interested',Evaluating:'Evaluating'})[status]||'';
-}
 function engagementOf(people){
-  if(people.some(p=>p.abm==='Evaluating'))return 3;
-  const roles=new Set(people.filter(p=>p.abm==='Interested').map(p=>p.role));
-  return roles.size>=2?2:roles.size?1:0;
+  if(people.some(p=>p.abm==='Evaluating'))return 2;
+  return people.some(p=>p.abm==='Interested')?1:0;
+}
+function breadth({people,product}){
+  const active=people.filter(p=>['Interested','Evaluating'].includes(p.abm));
+  const count=new Set(active.map(p=>p.id)).size;
+  const roles=new Set(active.map(p=>p.buyingRole).filter(Boolean));
+  const missing=product.requiredRoles.filter(r=>!people.some(p=>p.buyingRole===r));
+  const label=!count?'None':count===1?'Single-threaded':roles.size>=2?'Multi-threaded':'Limited roles';
+  return {count,label,missing,covered:product.requiredRoles.length-missing.length};
 }
 const accountKey=(product,id)=>product.id+'/'+id;
 
@@ -33,10 +37,14 @@ function snapshot(products){
       if(keys.has(key))throw Error('Duplicate account: '+key);
       keys.add(key);
       const segment=product.membership[id];
-      const people=(product.people[id]||[]).map(([name,role,status,last],i)=>({
-        id:id+'-'+i,name,role,status,last,abm:personStage(status),
-        url:product.contactLinks?.[id+'-'+i],linkedin:product.linkedin?.[id+'-'+i]
-      }));
+      const people=(product.people[id]||[]).map((row,i)=>{
+        const [name,role,status,last,cid=id+'-'+i]=row;
+        return {
+        id:cid,key:product.id+'/'+cid,name,role,status,last,
+        abm:product.contactABM[cid]?.[0]||'',buyingRole:product.contactABM[cid]?.[1]||'',
+        url:product.contactLinks?.[cid],linkedin:product.linkedin?.[cid]
+        };
+      });
       return {key,product,segment,name,owner,people,stage:engagementOf(people),url:product.records?.[id]};
     }
     for(const [id,name,owner,tier,done,age,next] of product.accounts){
@@ -93,7 +101,7 @@ function report(products,accounts){
 function stakeholders(accounts){
   return accounts.flatMap(account=>account.people.map(person=>({...person,account})));
 }
-if(typeof module!=='undefined')module.exports={snapshot,applyReview,report,stages,stakeholders,handoff,scoreFit,engagementOf};
+if(typeof module!=='undefined')module.exports={snapshot,applyReview,report,stages,stakeholders,handoff,scoreFit,engagementOf,breadth};
 
 // Keep finished work as snapshots. Template edits can only change future steps.
 function sequenceFor(account,template,history){

@@ -72,7 +72,7 @@ const contacts={
   a1:[['Leah Cole','Merchandising director','Met','Shared stock data'],['Noah Bell','Operations lead','Replied','Asked about lead times']],
   a2:[['Isla Heath','Planning manager','Replied','Requested clinic dates']],
   a3:[['Owen Day','Retail lead','Visited','Viewed guide']],
-  a4:[['Rae Hart','Commercial director','Evaluating','Discussed evaluation criteria'],['Mina Ford','Finance lead','Met','Discussed cost model'],['Ben Hall','IT lead','Identified','No contact yet']],
+  a4:[['Rae Hart','Commercial director','Evaluating','Discussed evaluation criteria'],['Mina Ford','Finance lead','Attended','Attended cost briefing'],['Ben Hall','IT lead','Identified','No contact yet']],
   a5:[['Amy Lee','Head of planning','Met','Attended clinic']],
   a6:[['Lou Reedman','Retail director','Customer','Signed store rollout']],
   b1:[['Nell Park','Facilities manager','Evaluating','Joined discovery'],['Gus Shaw','GM','Met','Discussed site selection']],
@@ -111,7 +111,25 @@ streams[1].facts={
   p5:{fit:[true,true,true],signals:[['Change',4,'Heating retrofit announced'],['Growth',9,'Expanded facilities team'],['Intent',15,'Requested energy benchmark']]},
   p6:{fit:[true,true,null],signals:[]}
 };
+// Contact IDs persist across products. Each product owns its own evidence and role.
+streams[0].accounts.push(['b4','Lakebell Inns','Jo Chen',3,1,4,'Finance viewed the inventory guide for hotel shops.']);
+streams[0].membership.b4='regional';
+streams[0].contactABM={
+  'a1-0':['Interested','Champion'],'a1-1':['Interested','Operator'],
+  'a2-0':['Interested','Operator'],'a3-0':['Aware','Operator'],
+  'a4-0':['Evaluating','Champion'],'a4-1':['Aware','Economic buyer'],'a4-2':['','Technical evaluator'],
+  'a5-0':['Aware','Champion'],'b4-1':['Aware','Economic buyer'],
+  'p1-0':['Interested','Champion'],'p1-1':['','Economic buyer'],'p2-0':['','Operator']
+};
+streams[1].contactABM={
+  'b1-0':['Evaluating','Champion'],'b1-1':['Interested','Economic buyer'],
+  'b2-0':['Interested','Champion'],'b3-0':['Aware','Champion'],
+  'b4-0':['Interested','Technical evaluator'],'b4-1':['','Economic buyer'],
+  'b5-0':['','Champion'],'p4-0':['','Champion'],'p5-0':['','Champion']
+};
 for(const product of streams){
+  product.requiredRoles=['Champion','Economic buyer','Technical evaluator'];
   product.people=Object.fromEntries([...product.accounts,...product.prospects].map(([id])=>[id,contacts[id]||[]]));
 }
+streams[0].people.b4=[['Lin Avery','Finance lead','Visited','Viewed inventory guide','b4-1']];
 if (typeof module !== 'undefined') module.exports = streams;

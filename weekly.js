@@ -18,12 +18,17 @@ function accountDetail(a){
   const people=stakeholders([a]);
   const {completed,pending,current}=sequence(a);
   const next=current?.action||'No steps left';
+  const group=breadth(a);
   show(a.name,a.product.name+' · '+segmentName(a)+' · Tier '+a.tier,`
     <section class="block">
     <div class="split"><h3>Engagement</h3>${stageLabel(a)}</div>
     <p>${safe(a.next||'No engagement recorded yet.')}</p>
     <p>${owner(a)} · Last activity ${a.age?a.age+' days ago':'today'}</p>
     ${hubLink(a)}</section>
+    <section class="block"><div class="split"><h3>Buying group</h3>${group.label}</div>
+    <p>${group.count} of ${people.length} interested or evaluating</p>
+    <p>${group.covered}/${a.product.requiredRoles.length} required roles identified</p>
+    ${group.missing.length?'<small>Missing · '+safe(group.missing.join(', '))+'</small>':''}</section>
     <section class="block">
     <div class="split"><h3>${safe(p.name)}</h3><button id="play">Edit sequence</button></div>
     <small>${completed.length} of ${completed.length+pending.length} waves complete</small>
@@ -71,7 +76,8 @@ function personDetail(person){
   const linkedin=external(person.linkedin,/^https:\/\/(?:www\.)?linkedin\.com\/in\//i,'LinkedIn');
   show(person.name,person.role,`<button id="company">${safe(a.name)} ↗</button>
     <p>${safe(a.product.name)} · ${safe(segmentName(a))} · ${owner(a)}</p>
-    <section class="block"><h3>ABM stage</h3>${safe(person.abm||'No engagement yet')}
+    <section class="block"><h3>${safe(a.product.name)} · ABM stage</h3>${safe(person.abm||'No engagement yet')}
+    <h3>Buying role</h3>${safe(person.buyingRole||"Unknown")}
     <h3>Last interaction</h3>${safe(person.last)}</section>
     <section class="block"><h3>HubSpot contact</h3>${crm||'<p>Demo record · '+safe(person.id)+' · No live link</p>'}
     <p>${safe(person.role)} · ${safe(person.status)}</p>${linkedin}</section>
@@ -194,6 +200,7 @@ function digest(){
   const stale=accounts.filter(a=>a.tier!==3&&a.age>=7);
   const log=reviews.filter(r=>r.status!=='Pending');
   const lines=['Weekly GTM review · 30 June · '+products().map(p=>p.name).join(' / ')+' · '+$('segment').selectedOptions[0].text,
+    'Multi-threaded '+accounts.filter(a=>breadth(a).label==='Multi-threaded').length+' · Single-threaded evaluations '+accounts.filter(a=>a.stage===2&&breadth(a).count===1).length,
     report(products(),accounts).map(m=>m.label+' '+m.actual).join(' · '),
     ...products().map(p=>p.name+' · Product Q2 handoffs '+[...model.deals].filter(k=>k.startsWith(p.id+'/')).length+'/'+p.dealGoal),
     '', 'HubSpot decisions needed ('+pending.length+')',

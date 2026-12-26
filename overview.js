@@ -64,6 +64,7 @@ function selectView(i){
   $('query').value='';
   $('query').placeholder=['Search accounts','Search people or firms','Search plays','Search suggestions'][i];
   const opts=[engagement,stages,[],salesStatuses][i];
+  $('threads').hidden=i!==0;
   $('filter').hidden=i===2;
   $('filter').replaceChildren(new Option(i===0?'All engagement':i===1?'ABM stage':'All decisions',''),...opts.map(s=>new Option(s,s)));
   if(i===3)$('filter').value='Pending';
@@ -80,6 +81,7 @@ function render(){
   const matching=items.filter(row=>{
     const a=row.account||row;
     return (!$('tier').value||Number($('tier').value)===(a.tier||a.suggested)) &&
+      (view!==0||!$('threads').value||breadth(a).label===$('threads').value) &&
       (!$('filter').value||$('filter').value===(view===1?row.abm:view===0?engagement[a.stage]:row.status)) &&
       [row.name,a.name,row.role,a.owner,a.product.name,a.reason].join(' ').toLowerCase().includes(text);
   });
@@ -91,8 +93,8 @@ function render(){
   $('title').innerHTML=views[view]+' <span>'+filtered.length+'</span>';
   let labels,cells;
   if(view===0){
-    labels=['Account','Engagement','Play progress','Owner','People','Last touch'];
-    cells=a=>[primary(a.name, tierText(a.tier)+' · '+a.product.name+' · '+segmentName(a)),stageLabel(a),progress(a),owner(a),a.people.length,age(a)];
+    labels=['Account','Engagement','Play progress','Owner','Threading','Last touch'];
+    cells=a=>[primary(a.name, tierText(a.tier)+' · '+a.product.name+' · '+segmentName(a)),stageLabel(a),progress(a),owner(a),breadth(a).label,age(a)];
   }else if(view===1){
     labels=['Stakeholder','ABM stage','Account','Last interaction','Owner'];
     cells=p=>[primary(p.name,p.role),safe(p.abm||'—'),safe(p.account.name)+'<small>'+tierText(p.account.tier)+' · '+productName(p.account)+'</small>',safe(p.last),owner(p.account)];
@@ -112,7 +114,7 @@ function render(){
 }
 function active(p){return model.accounts.filter(a=>a.product===p.product&&a.tier===p.tier&&a.segment===p.segment&&sequence(a).current)}
 for(const p of streams)$('scope').add(new Option(p.name,p.id));
-for(const id of ['scope','tier','query','filter'])$(id).oninput=render;
+for(const id of ['scope','tier','query','filter','threads'])$(id).oninput=render;
 document.querySelector('nav').onclick=e=>{
   const button=e.target.closest('[data-page]');
   if(button)selectView(Number(button.dataset.page));
