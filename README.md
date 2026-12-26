@@ -37,11 +37,30 @@ When a deal opens, stop standard plays and remove the account and contacts from 
 
 Use the dashboard for work across products. The Slack preview carries scoped engagement counts, multi-threaded accounts, single-threaded evaluations, pending decisions, seven-day inactivity flags, rep feedback and product-wide quarterly handoff targets. Keep historical pipeline, conversion and revenue reporting in HubSpot.
 
-## Follow a sequence
+## Tailor plays by tier
 
-Open **Palegrove Apparel**. Marketing has completed the chocolate mailer. Sales owns the personalised finding email. Mark the second wave complete to see the sequence end while the account remains Engaged. Compare **Moss & Spindle**, where both waves are already complete and the evaluation is still open.
+Each **product × segment × tier** has one editable sequence. The segment determines the buyer, problem and offer. The tier determines how much individual attention each account receives. Each wave has one owner.
 
-Use **Edit sequence → Add wave** to queue a follow-up. Each account keeps a snapshot of completed steps. Edits affect pending work for all open accounts in the same tier, including previously finished sequences. Accounts with a deal stay out of standard plays. Progress updates apply only to the selected account, and the last manual completion can be undone. These controls do not send messages.
+| Tier | What to personalise | Example sequence in the dashboard | When to follow up |
+|---|---|---|---|
+| **1 · One-to-one ABM** | Use the account’s own data and a finding relevant to a named stakeholder. | **Loomyard** · Marketing sends a chocolate mailer with a QR code → Sales emails a verified stock discrepancy and offers a private replay. | Confirm delivery and verify the finding before Sales writes. If only one person is evaluating, ask them who else should join. |
+| **2 · One-to-few ABM** | Group buyers around a shared problem. Tailor the event to the segment and the follow-up to each participant. | **Covebeam** · Marketing invites facilities leads → Marketing hosts a peer roundtable → Sales shares a checklist and offers a site review to interested operators. | Use a benchmark request or positive reply to prioritise personal follow-up. Attendance alone shows awareness. |
+| **3 · One-to-many nurture** | Choose useful content for a broad audience and keep routine outreach with Marketing. | **Covebeam** · Marketing invites eligible subscribers → hosts an open webinar → shares the replay. | Flag explicit evaluation requests for reassessment. Routine enrolment creates no sales task. |
+
+An event can work at any tier. For the same webinar, Tier 1 could get a private briefing using the firm’s data, Tier 2 a segment workshop, and Tier 3 the public session and replay.
+
+## Adjust a play in the dashboard
+
+1. Open **Plays**, filter by product, segment and tier, then select the play. From an account, **Edit sequence** opens the same shared editor.
+2. Check the affected accounts below the editor. Rename the play or change any wave’s **Marketing** or **Sales** owner, title and instructions. Include the trigger, action and expected outcome.
+3. Use **+ Add wave**, **↑ / ↓** or **Remove** to change the order. Keep at least one wave. Select **Save sequence**.
+4. Open **Accounts** to verify the next action. Marking a wave complete changes only that account. You can undo the last manual completion.
+
+**Try it with Palegrove Apparel.** Marketing has completed the mailer. Sales owns the personalised email. Add a third wave owned by Sales called *Private replay*. Enter “After a positive reply, invite the planning lead and finance sponsor to review the discrepancy together.” Save and inspect **Moss & Spindle**. Its first two waves stay complete, and the new third wave appears as pending.
+
+**Scope matters.** Saving changes pending work for every pre-deal account in that product, segment and tier, even if it previously finished the sequence. For a one-off follow-up, use an individual HubSpot task. The prototype saves edits locally in the browser. Wave instructions guide the team and do not automatically enforce triggers or send messages.
+
+To change the defaults for everyone using the repository, edit [products.js](products.js). Set the product’s `plays[tier]` for the default or `segments[segment].variants[tier]` for a segment-specific sequence. Each sequence starts with its name followed by ordered `[owner, title, instructions]` waves. Saved browser edits take precedence. **Reset demo** clears local changes.
 
 ## Proposed architecture
 
