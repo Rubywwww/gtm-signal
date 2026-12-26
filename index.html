@@ -144,6 +144,7 @@ nav.tabs button{padding:9px 10px;font-size:14px}
 
 <script src="products.js"></script>
 <script src="decision.js"></script>
+<script src="overview.js"></script>
 <script src="weekly.js"></script>
 <script>
 (function(){
@@ -287,7 +288,7 @@ var INSIGHTS = [
 ];
 
 /* ---------- helpers ---------- */
-var state = {product:0,view:'week',list:'Audit',acc:null,comp:null,asOf:0,accFilter:'all',search:'',mPri:'all'};
+var state = {product:0,scope:-1,stage:0,view:'overview',list:'Audit',acc:null,comp:null,asOf:0,accFilter:'all',search:'',mPri:'all'};
 var MS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function dateOf(ago){var d=new Date();d.setDate(d.getDate()-ago);return d.getDate()+' '+MS[d.getMonth()];}
@@ -346,7 +347,7 @@ function topSignal(accId,asOf){
 
 function compById(id){return COMPETITORS.filter(function(c){return c.id===id;})[0];}
 function nextStep(r){
-  const decision=planWeek(PRODUCTS[state.product],[r],SIGNALS,state.asOf)[0];
+  const decision=planWeek(PRODUCTS.find(p=>p.accounts[r.acc.id]) || PRODUCTS[state.product],[r],SIGNALS,state.asOf)[0];
   if(decision)return esc(decision.task.title);
   if(!state.asOf){
     if(r.acc.id==='hi')return 'Hold until next quarter';
@@ -377,7 +378,7 @@ function historyLog(acc,days){
 }
 
 /* ---------- views ---------- */
-var VIEWS=[['week','This week'],['dashboard','Signal dashboard'],['rankings','Rankings'],['accounts','Accounts'],['competitors','Competitors'],['market','Market'],['insights','Insights'],['how','How it works']];
+var VIEWS=[['overview','Overview'],['week','This week'],['dashboard','Signal dashboard'],['rankings','Rankings'],['accounts','Accounts'],['competitors','Competitors'],['market','Market'],['insights','Insights'],['how','How it works']];
 
 function vHow(){
   var rules=themes.flatMap(t=>Object.keys(CODES).filter(k=>CODES[k].category===t)).map(function(k){var c=CODES[k];return '<tr><td>'+k+'</td><td>'+esc(c.name)+'</td><td class="small muted">'+tag(c.category)+'</td><td class="num">'+c.w+'</td><td>'+(c.trig?'Yes':'')+'</td></tr>';}).join('');
@@ -534,13 +535,14 @@ function vInsights(){
 }
 
 function render(){
-  if(['week','dashboard'].includes(state.view)){state.asOf=0;document.getElementById('asof').value=0;}
+  if(['overview','week','dashboard'].includes(state.view)){state.asOf=0;document.getElementById('asof').value=0;}
   document.getElementById('asofLbl').textContent=state.asOf===0?'today':state.asOf+' days ago ('+dateOf(state.asOf)+')';
   var cur=state.view==='account'?'rankings':state.view==='competitor'?'competitors':state.view;
   document.getElementById('tabs').innerHTML=VIEWS.map(function(v){return '<button data-view="'+v[0]+'"'+(cur===v[0]?' aria-current="page"':'')+'>'+v[1]+'</button>';}).join('');
   var C=computeAll(state.asOf), html='';
-  document.querySelector('.timebar').style.display=['week','dashboard','how'].includes(state.view)?'none':'flex';
-  if(state.view==='week'){
+  document.querySelector('.timebar').style.display=['overview','week','dashboard','how'].includes(state.view)?'none':'flex';
+  if(state.view==='overview')html=portfolioView(PRODUCTS,C,SIGNALS,state.scope,state.stage,esc);
+  else if(state.view==='week'){
     const product=PRODUCTS[state.product];
     html=weeklyView(product,planWeek(product,C,SIGNALS),esc,dateOf);
   }
@@ -555,6 +557,15 @@ function render(){
   else if(state.view==='insights')html=vInsights();
 
   document.getElementById('view').innerHTML=html;
+  const scope=document.getElementById('scope');
+  if(scope)scope.onchange=()=>{state.scope=Number(scope.value);if(state.scope>=0)state.product=state.scope;render();};
+  document.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>{
+    state.stage=Number(button.dataset.step);render();
+    document.querySelector('[data-step="'+state.stage+'"]').focus({preventScroll:true});
+  });
+  document.querySelectorAll('[data-plan]').forEach(button=>button.onclick=()=>{
+    state.product=Number(button.dataset.plan);state.view='week';render();window.scrollTo(0,0);
+  });
   const workspace=document.getElementById('workspace');
   if(workspace)workspace.onchange=()=>{state.product=Number(workspace.value);render();};
   var se=document.getElementById('search');

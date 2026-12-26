@@ -36,3 +36,17 @@ test('another product can change audience, rules and play without engine changes
   const plans=planWeek(p,['qa','dev'].map(id=>({acc:{id},s:{total:0}})),[]);
   assert.deepEqual(plans.map(d=>d.task.id),['trial']);
 });
+test('Platform demo requests and buyer holds remain independent of UnCheck',()=>{
+  const platform=require('./products')[1];
+  const rows=['bw','hi','qa'].map(id=>({acc:{id},s:{total:18,tier:'Act now'}}));
+  const events=rows.map(({acc})=>({acc:acc.id,code:'S2',ago:0}));
+  const decisions=planWeek(platform,rows,events);
+  assert.deepEqual(decisions.map(p=>p.task.id),['demo','hold']);
+  assert.deepEqual(planWeek(base,rows,events).map(p=>p.task.id),['request']);
+});
+test('every configured play has example copy and all profiles have a discovery route',()=>{
+  for(const p of require('./products')){
+    for(const play of p.plays)assert.ok(p.drafts[play.id]);
+    for(const profile of Object.values(p.accounts))assert.ok(p.discovery[profile.source]);
+  }
+});

@@ -20,3 +20,32 @@
 .firm details,.result {font-size:13px;margin-top:6px}
 .result {background:var(--nur-soft);border-radius:6px;padding:9px 12px;font-weight:600}
 @media(max-width:720px){.lanes{grid-template-columns:1fr}.lane article{padding:14px}}
+.portfolio {color:var(--body)}
+.portfolio .lead {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:30px 0 22px}
+.portfolio strong {font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.portfolio h2 {font-size:clamp(26px,4vw,36px);line-height:1.18;letter-spacing:-.04em;margin:6px 0;color:var(--fg)}
+.portfolio h3 {font-size:20px;letter-spacing:-.02em;color:var(--fg)}
+.portfolio p {margin:4px 0 12px}
+#scope,#workspace {border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:10px;font:inherit;border-radius:8px}
+.streams,.stages,.milestones {display:flex;gap:12px;flex-wrap:wrap}
+.streams {margin-bottom:26px}
+.streams article,.flowdetail,.systems {background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.streams article {flex:1 1 340px;border-top:3px solid var(--acc)}
+.streams article:nth-child(2) {border-top-color:var(--nur)}
+.streams h3 {font-size:24px}
+.streams article div,.flowrow,.stagehint {font-size:14px}
+.portfolio button {color:var(--acc);border:0;background:none;font-weight:600;padding:0;text-align:left}
+.streams button {margin-top:14px}
+.stages {margin:12px 0}
+.stages button {flex:1 1 140px;padding:12px;background:var(--soft);border-radius:10px;color:var(--body);font-size:13px;font-weight:400}
+.stages strong {display:block;margin-bottom:3px}
+.stages b {font-size:21px}
+.stages button[aria-pressed=true],.stages button[aria-pressed=true] strong {background:var(--fg);color:var(--bg)}
+.stages button:hover {outline:1px solid var(--acc)}
+.flowdetail {margin:16px 0}
+.flowrow {display:grid;grid-template-columns:1fr 1fr 1.5fr 1.2fr;gap:14px;border-top:1px solid var(--line);padding:12px 0;align-items:start}
+.flowrow small {display:none}
+.headings,.flowrow small {font-size:12px;font-weight:600;text-transform:uppercase}
+.milestones span {background:var(--soft);padding:10px;flex:1 1 130px}
+.systems summary {color:var(--acc);cursor:pointer;font-weight:600}
+@media(max-width:720px){.flowrow {grid-template-columns:1fr;gap:6px}.headings {display:none}.flowrow small {display:block}.stages {gap:6px}.stages button{flex-basis:100px}.stages button:last-child{flex-grow:1}}

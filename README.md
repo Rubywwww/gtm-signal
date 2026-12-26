@@ -1,65 +1,82 @@
 # GTM Decision Engine
 
-**Which accounts deserve attention this week, and what should Sales and Marketing offer them?**
+**How can a small team turn outbound into repeatable revenue across UnCheck and Platform?**
 
-Open `index.html` with its sibling files in the same folder. No installation or API keys required. The examples use fictional accounts. The prototype uses deterministic rules and simulated inputs. It does not call AI services, contact prospects or change CRM records.
+The team needs to know which firms fit, what changed, who should follow up and whether that work leads to paid customers. This prototype puts both workstreams in one weekly view. Signals inform those decisions throughout the process.
 
-## This week · UnCheck
+**Preview this branch** · Download the branch as a ZIP, extract it and open `index.html`. Keep the JavaScript and CSS files alongside it. No installation or API keys required. GitHub Pages may still show the previous release until this branch is merged and deployed.
 
-Start with five fictional audit practices. Open the product brief to inspect positioning, the ideal customer and five plays. Expand Evidence to see what informed timing, then open a firm for the signal history. Try these cases:
+## Start with the two workstreams
 
-- Quillstone Audit has engaged with a filing guide and a roundtable. Sales can offer a private checklist walkthrough.
-- Hartley Byrne and Elmstead share one Marketing clinic. A shared play counts as one campaign.
-- Cairnfield needs qualification. Penrose & Vale stays on hold even when its signal score changes.
+| Workstream | Target buyer | First proof of value | Commercial path |
+|---|---|---|---|
+| UnCheck | UK audit partners, methodology and quality leads | Trace one disclosure answer to the accounts and identify where judgement is needed | Checklist benchmark → pilot → paid practice rollout |
+| Platform | AI and risk teams in regulated financial services | Test a redacted message against one explicit policy and explain the verdict | Technical evaluation → controlled pilot → paid deployment |
 
-Account tier controls investment. Product fit uses explicit requirements plus a practice size guide. Relationship context identifies existing conversations. The signal score measures readiness and ranks firms within a tier. The weekly view uses today’s snapshot. Historical views replay events against the current demo profile, not historical CRM state.
+The UnCheck strategy prioritises 16 named firms within a wider market. The demo uses five fictional practices and seven fictional financial services firms. All contact counts, scores and past outcomes are illustrative.
 
-## Add a product
+## Follow the FETC workflow
 
-1. Copy the object in `products.js` with a unique ID. Set the objective, positioning, audience and tier labels. The workspace selector appears when there are multiple entries.
-2. Map shared account IDs to product-specific tiers, relationship labels and qualification facts. Unknown facts trigger research. A false requirement blocks contact. Size thresholds use OR logic, with an explicit sizeException override.
-3. Define ordered plays with unique IDs. The first matching tier and optional recent signal codes win. Use Sales or Marketing as owner. Holds and suppression run first. New sectors need account fixtures and readiness thresholds in the shared dashboard.
-4. Run `node --test decision.test.js` with Node 20+ and open the demo. Keep credentials, real CRM records and private product data out of this repository.
+Select **Overview → All workstreams** or filter by product. Click each stage to see the same accounts from a different perspective. The counts use different units and do not represent funnel conversion.
 
-`decision.js` handles qualification and routing. `weekly.js` groups campaigns and renders the plan. The original signal dashboard remains available under Signal dashboard.
+| Stage | What the team does | Output in the shared view |
+|---|---|---|
+| **Find** | Marketing combines ICP searches, customer lookalikes and signal-led discovery. Retain source, date and match rationale. | Candidate accounts by route and market |
+| **Enrich** | Clay supplies firm and contact research. Check buyer roles against HubSpot history. Track intent, growth, change and distress with dated evidence. | Likely buyer, relationship and recent activity |
+| **Transform** | Match the contracting entity, deduplicate, verify use case and assign tier. Check restrictions before scoring timing. | Fit, readiness and routing decision |
+| **Create** | Marketing prepares relevant assets. Sales reviews individual messages. Group firms with a shared problem into one campaign. | Sample drafts, owner and success event, or an internal instruction |
+| **Learn** | Review discovery → evaluation → pilot → won in HubSpot. Use objections and losses to revise the ICP and offers. | Separate historical example cohort and a question to test next |
 
-## Signal dashboard
+### Walk one account through the system
 
-I built the original workflow at UnlikelyAI for a small team selling AI into regulated industries. Sales knew the relationships. Marketing tracked the market. A new hire, a buyer’s reply and a regulatory development often lived in three different places.
+Select **UnCheck** and follow **Quillstone Audit**. It came from an ICP search. Its partner attended a roundtable and downloaded a filing guide. Its practice fits the product criteria. The recommended offer is a private filing walkthrough. Open **Weekly plan** for the suggested action, then expand **Evidence** or open the firm for its score history.
 
-This prototype brings Clay signals, HubSpot history and market research into one shared view. **HubSpot handles routing, ownership and follow-up.**
+Compare **Penrose & Vale**. An owner hold prevents a new approach. **Cairnfield** goes to research because key facts are missing. **Hartley Byrne** and **Elmstead** share one Marketing clinic.
 
-[![Dashboard comparing target account movements with new market opportunities](dashboard.png)](https://rubywwww.github.io/gtm-signal-platform/)
+Switch to **Platform**. Brightwater Bank’s demo request sends Sales a different brief for a technical evaluation. The team uses the same workflow with a different buying group, qualification test and proof of value.
 
-### Two ways to read the market
+## How UnCheck scales acquisition
 
-- **Target accounts** — See the biggest score changes since yesterday. Open Northwind Pay to see why a leadership hire matters alongside risk vacancies and webinar attendance.
-- **Market opportunities** — Discover companies, people and needs outside the target list. Expand Maya Ellis to see how a job change could open a conversation at a new insurer.
+| Investment | Marketing play | Sales handoff |
+|---|---|---|
+| Tier 1 · one-to-one | Chocolate-bar mailer and QR landing pages, followed by a verified filing example. Private webinars or executive roundtables support the buying group. | Owner reviews findings with a specialist before contacting the partner. Agree a checklist and reviewer. |
+| Tier 2 · one-to-few | Group acquisition or hiring signals into targeted webinars, peer roundtables and standardisation clinics. | Transfer a confirmed problem and agreed next step or a benchmark request. |
+| Tier 3 · one-to-many | Publish illustrative discrepancy challenges, open webinars and educational follow-up. | Verify fit, promote promising firms and route specific evaluation requests. |
 
-Filter both sections using four categories from Clay’s framework.
-
-| Signal | What changed? |
-| --- | --- |
-| Intent | A risk team requested a technical demo. |
-| Growth | An audit firm is hiring an AI lead. |
-| Change | A former contact moved to a new employer. |
-| Distress | A trade report flagged a claims error. |
-
-**HubSpot is a source.** A demo request shows intent. A reply asking to wait adds context and earns zero points.
+A signal can bring a new firm into research or change the timing for an existing account. It cannot override a hold. Monitor sales conversations, then compare pilot starts within 60 days of discovery and paid conversions by product, source and play.
 
 ## Proposed architecture
 
 ```mermaid
-flowchart LR
-  C[Clay monitoring] -->|HTTP POST| A[Private ingestion API]
-  R[Claude market research] --> A
-  H[HubSpot CRM] -->|Relationships and engagement| A
-  A --> D[(PostgreSQL)]
-  D --> P[Shared signal dashboard]
-  D -->|Qualified account updates| H
-  H --> T[HubSpot workflows and tasks]
+flowchart TD
+  N["Notion · product briefs, ICP and approved claims"] --> F
+  subgraph Clay["Clay · account and contact intelligence"]
+    F["Find · ICP, lookalikes, signals"] --> E["Enrich · firms, people and evidence"]
+  end
+  E --> T
+  H["HubSpot · CRM, owners, restrictions, sales tasks and deals"] -->|Current CRM context| T
+  subgraph Engine["Private decision service"]
+    T["Transform · resolve identity, gate, tier and rank"] --> C["Create · choose play and draft assets"]
+  end
+  C --> V["Close · shared UnCheck and Platform overview"]
+  H -->|Pipeline and outcomes| V
+  V --> R{"Human review"}
+  R -->|Approved sales follow-up| H
+  R -->|Shared campaign| M["Marketing · events, content and ABM"]
+  M -->|Responses and qualified handoffs| H
+  R -->|Missing evidence| E
+  V -->|Weekly learning| N
 ```
 
-The API would match and deduplicate events while preserving their sources. Each score is **Intent + Growth + Change + Distress**. Every scored event belongs to one category. Market reports contribute within those categories, newest first, up to three points combined. Scores decay over time and industry thresholds determine priority. Rankings show weekly movement. Account pages explain each score.
+**One owner for each decision.** Clay supplies research. HubSpot owns commercial records and every Sales task. Close is the proposed shared reporting and review surface. Marketing owns campaigns. No second task queue is required.
 
-**Prototype only.** Open `index.html` locally with no setup. All examples are fictional. Scoring runs in the browser. No live integrations, customer data or production code are included.
+In production, match on account and workstream IDs, retain evidence and timestamps, recheck suppression immediately before activation and use a stable event key to prevent duplicate CRM tasks. AI can summarise sources and draft approved propositions. Explicit rules enforce eligibility and holds. Only reviewed actions should reach HubSpot.
+
+## Prototype boundaries and checks
+
+This is an interactive, read-only simulation with fictional data. No live AI generation, Clay searches, contact enrichment, CRM synchronisation, Close connection, emails or task creation. Identity matches and tiers are supplied fixtures. Historical views replay signal events against current profile facts. Weekly plans use today's snapshot.
+
+- `products.js` contains both strategies, qualification criteria, demo account profiles, plays and sample copy.
+- `decision.js` applies the shared rules. `overview.js` compares workstreams. `weekly.js` groups the recommended actions.
+- `index.html` retains signal scoring, historical evidence, rankings, competitors and market discovery. The signal views cover the wider market.
+- Run `node --test decision.test.js` using Node 20+.
