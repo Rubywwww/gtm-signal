@@ -1,67 +1,112 @@
-const $ = id=>document.getElementById(id);
-const safe = value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const $=id=>document.getElementById(id);
+const safe=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const model=snapshot(streams);
-let reviewing=false;
-for(const product of streams) $('scope').add(new Option(product.name,product.id));
-
-function switchTab(next) {
-  reviewing=next;
+const storageKey='gtm-demo-v4';
+let saved={reviews:[],edits:{}};
+try{
+  const data=JSON.parse(localStorage.getItem(storageKey));
+  if(data&&Array.isArray(data.reviews)&&data.edits){
+    saved=data;
+    for(const r of saved.reviews)applyReview(model,r.key,r.status,r.tier,r.reason);
+  }
+}catch{}
+function notify(message){
+  $('feedback').textContent=message;
+  clearTimeout(notify.timer);
+  notify.timer=setTimeout(()=>$('feedback').textContent='',3500);
+}
+function persist(message){
+  try{localStorage.setItem(storageKey,JSON.stringify(saved));notify(message)}
+  catch{notify(message+' · This session only')}
+}
+function play(product,tier){
+  const [name,...steps]=product.plays[tier];
+  const [marketing,sales,handoff]=product.briefs[tier];
+  const key=product.id+'/'+tier;
+  return {key,product,tier,name,steps,marketing,sales,handoff,...saved.edits[key]};
+}
+const views=['Accounts','People','Plays','Sales review'];
+let view=0;
+const products=()=>streams.filter(p=>!$('scope').value||p.id===$('scope').value);
+const scoped=rows=>rows.filter(a=>products().includes(a.product));
+const tierText=t=>'T'+t;
+const stageLabel=a=>'<span class="dot s'+a.stage+'">'+stages[a.stage]+'</span>';
+const primary=(label,sub)=>'<button class="rowname">'+safe(label)+'</button><small>'+safe(sub)+'</small>';
+const progress=a=>{
+  const p=play(a.product,a.tier);
+  return '<span class="playname">'+safe(p.name)+'</span><small><progress value="'+a.done+'" max="'+p.steps.length+'" aria-label="Completed steps"></progress> '+a.done+'/'+p.steps.length+'</small>';
+};
+const productName=a=>safe(a.product.name);
+const owner=a=>safe(a.tier===3?'Clay':a.owner);
+const age=a=>a.age?a.age+'d':'Today';
+const salesStatuses=['Pending','Accepted','Declined'];
+function selectView(i){
+  view=i;
   $('query').value='';
-  $('tier').hidden=next;
-  $('tier').value='';
-  $('filter').replaceChildren(new Option(next?'All decisions':'All stages',''));
-  for(const label of next?['Pending','Accepted','Declined']:stages) $('filter').add(new Option(label,label));
+  $('query').placeholder=['Search accounts','Search people or firms','Search plays','Search suggestions'][i];
+  const opts=[stages,[...new Set(stakeholders(model.accounts).map(p=>p.status))],[],salesStatuses][i];
+  $('filter').hidden=i===2;
+  $('filter').replaceChildren(new Option(i===0?'All stages':'All statuses',''),...opts.map(s=>new Option(s,s)));
+  if(i===3)$('filter').value='Pending';
+  $('tier').replaceChildren(new Option('All tiers',''),...(i===3?[1,2]:[1,2,3]).map(t=>new Option('Tier '+t,t)));
   render();
 }
-
-function accountCells(a) {
-  const [play,...steps]=a.product.plays[a.tier];
-  const age=a.age?a.age+'d ago':'Today';
-  return [safe(a.product.name), 'Tier '+a.tier,
-    `<span class="status stage${a.stage}">${stages[a.stage]}</span>`,
-    `<div>${safe(play)}</div><div class="progress"><progress value="${a.done}" max="${steps.length}" aria-label="Play steps completed"></progress>${a.done}/${steps.length} steps</div>`,
-    safe(a.owner),age];
-}
-
-function reviewCells(a) {
-  return [safe(a.product.name),safe(a.source),safe(a.reason),safe(a.owner),
-    safe(a.task),`<span class="status ${a.status}">${a.status}</span>`];
-}
-
-function render() {
-  $('feedback').textContent='';
-  const products=streams.filter(p=>!$('scope').value||p.id===$('scope').value);
-  const inScope=a=>products.includes(a.product);
-  const accounts=model.accounts.filter(inScope);
-  const prospects=model.prospects.filter(inScope);
-  const pending=prospects.filter(p=>p.status==='Pending').length;
-  $('caption').textContent='Q2 2026 · Demo snapshot as of 30 June · '+products.length+' workstream'+(products.length===1?'':'s');
-  $('metrics').innerHTML=report(products,accounts).map(({label,actual,target})=>
-    `<article><div>${label}</div><strong>${actual}</strong> / ${target}
-    <span class="delta ${actual>=target?'met':''}">${actual>=target?'✓ Target met':(target-actual)+' to go'}</span>
-    <progress aria-label="${label}" max="${target}" value="${actual}"></progress></article>`).join('');
-  $('current').innerHTML='Existing accounts <small>'+accounts.length+'</small>';
-  $('new').innerHTML='Recommendations <small>'+pending+' pending</small>';
-  $('current').setAttribute('aria-pressed',!reviewing);
-  $('new').setAttribute('aria-pressed',reviewing);
-  const rows=(reviewing?prospects:accounts).filter(a=>
-    a.name.toLowerCase().includes($('query').value.trim().toLowerCase()) &&
-    (!$('tier').value || a.tier===Number($('tier').value)) &&
-    (!$('filter').value || $('filter').value===(reviewing?a.status:stages[a.stage])));
-  rows.sort((a,b)=>reviewing?Number(b.status==='Pending')-Number(a.status==='Pending'):Number(a.stage===4)-Number(b.stage===4)||a.tier-b.tier||b.age-a.age);
-  const labels=reviewing?['Account','Workstream','Source','Why this firm','Rep','HubSpot task','Decision']:
-    ['Account','Workstream','Priority','Deal stage','Current play','Owner','Last activity'];
-  const hint=reviewing?'<p class="hint">Signal and lookalike matches route to rep tasks in HubSpot. Select an account to preview the decision.</p>':'';
-  $('rows').innerHTML=hint+(rows.length?`<table><thead><tr>${labels.map(l=>'<th>'+l+'</th>').join('')}</tr></thead>
-    <tbody>${rows.map((a,i)=>`<tr data-index="${i}"><td><button>${safe(a.name)} ↗</button></td>
-      ${(reviewing?reviewCells(a):accountCells(a)).map((v,k)=>'<td data-label="'+labels[k+1]+'">'+v+'</td>').join('')}</tr>`).join('')}</tbody></table>`:'<p class="hint">No matching accounts. Try another filter.</p>');
+function render(){
+  const accounts=scoped(model.accounts), reviews=scoped(model.prospects);
+  const pending=reviews.filter(r=>r.status==='Pending').length;
+  const people=stakeholders(accounts);
+  const plays=products().flatMap(product=>[1,2,3].map(tier=>play(product,tier)));
+  const items=[accounts,people,plays,reviews][view];
+  const text=$('query').value.trim().toLowerCase();
+  const filtered=items.filter(row=>{
+    const a=row.account||row;
+    return (!$('tier').value||Number($('tier').value)===(a.tier||a.suggested)) &&
+      (!$('filter').value||$('filter').value===(row.status||stages[a.stage])) &&
+      [row.name,a.name,row.role,a.owner,a.product.name,a.reason].join(' ').toLowerCase().includes(text);
+  });
+  if(view===0)filtered.sort((a,b)=>Number(a.stage===4)-Number(b.stage===4)||a.tier-b.tier||b.age-a.age);
+  if(view===2)filtered.sort((a,b)=>a.tier-b.tier);
+  document.querySelector('nav').innerHTML=views.map((v,i)=>`<button data-page="${i}" aria-pressed="${view===i}">${v}${i===3?' <em>'+pending+'</em>':''}</button>`).join('');
+  $('title').innerHTML=views[view]+' <span>'+filtered.length+'</span>';
+  const summary=[
+    '<span>Q2 goals</span>'+report(products(),accounts).map(m=>`<span>${m.label} <b>${m.actual}/${m.target}</b>${m.actual>=m.target?' ✓':''}</span>`).join(''),
+    'Open a contact to see the last interaction and related account.',
+    'Marketing and Sales share one plan per tier and workstream. Select a play to edit it.',
+    'HubSpot tasks for Tier 1 and 2 only. Tier 3 goes straight to Clay nurture.'
+  ];
+  $('summary').innerHTML=summary[view];
+  let labels,cells;
+  if(view===0){
+    labels=['Account','Stage','Current play','Owner','People','Last touch'];
+    cells=a=>[primary(a.name, tierText(a.tier)+' · '+a.product.name),stageLabel(a),progress(a),owner(a),a.people.length,age(a)];
+  }else if(view===1){
+    labels=['Stakeholder','Status','Account','Last interaction','Owner'];
+    cells=p=>[primary(p.name,p.role),safe(p.status),safe(p.account.name)+'<small>'+tierText(p.account.tier)+' · '+productName(p.account)+'</small>',safe(p.last),owner(p.account)];
+  }else if(view===2){
+    labels=['Play','Running','Marketing','Sales','Handoff'];
+    cells=p=>[primary(p.name,'Tier '+p.tier+' · '+p.product.name),active(p).length+' active',safe(p.marketing),safe(p.sales),safe(p.handoff)];
+  }else{
+    labels=['Suggestion','Decision','Why now','Rep','HubSpot'];
+    cells=p=>[primary(p.name,'Suggested T'+p.suggested+' · '+p.product.name),safe(p.status)+(p.tier?' · T'+p.tier:''),safe(p.reason)+'<small>'+safe(p.source)+'</small>',safe(p.owner),safe(p.task)];
+  }
+  $('rows').innerHTML=filtered.length?`<table class="v${view}"><thead><tr>${labels.map(l=>'<th>'+l+'</th>').join('')}</tr></thead><tbody>${filtered.map((row,i)=>`<tr data-index="${i}">${cells(row).map(v=>'<td>'+v+'</td>').join('')}</tr>`).join('')}</tbody></table>`:'<p class="empty">No matches in this view. Try another status or tier.</p>';
   $('rows').onclick=e=>{
-    const row=e.target.closest('[data-index]');
-    if(row)openDetail(rows[Number(row.dataset.index)]);
+    const tr=e.target.closest('tr[data-index]');
+    if(tr)[accountDetail,personDetail,playDetail,reviewDetail][view](filtered[Number(tr.dataset.index)]);
   };
-  $('note').textContent='Quarterly totals count accounts reaching each milestone. Workstream selection updates targets. List filters affect rows only.';
 }
-$('current').onclick=()=>switchTab(false);
-$('new').onclick=()=>switchTab(true);
-for(const id of ['scope','query','tier','filter']) $(id).oninput=render;
-switchTab(false);
+function active(p){return model.accounts.filter(a=>a.product===p.product&&a.tier===p.tier&&a.stage!==4)}
+for(const p of streams)$('scope').add(new Option(p.name,p.id));
+for(const id of ['scope','tier','query','filter'])$(id).oninput=render;
+document.querySelector('nav').onclick=e=>{
+  const button=e.target.closest('[data-page]');
+  if(button)selectView(Number(button.dataset.page));
+};
+$('digest').onclick=digest;
+$('reset').onclick=()=>{
+  if(confirm('Clear saved play edits and simulated decisions on this device?')){
+    try{localStorage.removeItem(storageKey)}catch{}
+    location.reload();
+  }
+};
+selectView(0);

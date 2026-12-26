@@ -1,47 +1,51 @@
-const stages = ['Targeted','Engaged','Meeting held','Evaluation','Won'];
-const metrics = ['Meetings held','Evaluations started','Deals won'];
+const stages=['Targeted','Engaged','Meeting held','Evaluation','Won'];
+const metrics=['Meetings','Evaluations','Wins'];
 
-// One opportunity per account per stream. All milestones occurred this quarter.
-function snapshot(products) {
-  const accounts = [], prospects = [], keys = new Set();
-  for (const product of products) {
-    function identity(id, name, owner) {
-      const key = product.id + '/' + id;
-      if (keys.has(key)) throw Error('Duplicate account: ' + key);
+function snapshot(products){
+  const accounts=[], prospects=[], keys=new Set();
+  for(const product of products){
+    function identity(id,name,owner){
+      const key=product.id+'/'+id;
+      if(keys.has(key))throw Error('Duplicate account: '+key);
       keys.add(key);
-      return {key, product, name, owner};
+      return {key,product,name,owner,people:product.people[id]||[],url:product.records?.[id]};
     }
-    for (const [id,name,owner,tier,stage,done,age,next] of product.accounts) {
+    for(const [id,name,owner,tier,stage,done,age,next] of product.accounts){
       accounts.push({...identity(id,name,owner),tier,stage,done,age,next});
     }
-    for (const [id,name,owner,source,reason,task] of product.prospects) {
-      prospects.push({...identity(id,name,owner),source,reason,task,status:'Pending'});
+    for(const [id,name,owner,source,reason,suggested,task] of product.prospects){
+      const firm=identity(id,name,owner);
+      if(suggested===3){
+        accounts.push({...firm,tier:3,stage:0,done:0,age:0,source,reason,via:'Clay'});
+      }else if([1,2].includes(suggested)&&task){
+        prospects.push({...firm,source,reason,suggested,task,status:'Pending'});
+      }else throw Error('Invalid routing for '+id);
     }
   }
   return {accounts,prospects};
 }
 
-// Simulated HubSpot decision event. Only acceptance with a tier starts a play.
-function applyReview(model, key, status, tier) {
-  const item = model.prospects.find(p=>p.key===key);
-  if (!item || item.status !== 'Pending' || !['Accepted','Declined'].includes(status)) return false;
-  if (status==='Accepted') {
-    if (![1,2,3].includes(tier) || !item.product.plays[tier] ||
-        model.accounts.some(a=>a.key===key)) return false;
-    const {product,name,owner} = item;
-    model.accounts.push({key,product,name,owner,tier,stage:0,done:0,age:0,
-      next:product.plays[tier][1]});
-    item.tier=tier;
+function applyReview(model,key,status,tier,reason=''){
+  const p=model.prospects.find(r=>r.key===key);
+  if(!p||p.status!=='Pending'||!['Accepted','Declined'].includes(status))return false;
+  if(status==='Accepted'){
+    if(![1,2].includes(tier)||model.accounts.some(a=>a.key===key))return false;
+    const {product,name,owner,people,url,source}=p;
+    model.accounts.push({key,product,name,owner,people,url,source,tier,stage:0,done:0,age:0,via:'HubSpot'});
+    p.tier=tier;
   }
-  item.status=status;
+  p.status=status;
+  p.feedback=reason;
   return true;
 }
 
-function report(products,accounts) {
-  return metrics.map((label,i)=>({
-    label,
-    actual:accounts.filter(a=>products.includes(a.product) && a.stage>=i+2).length,
+function report(products,accounts){
+  return metrics.map((label,i)=>({label,
+    actual:accounts.filter(a=>products.includes(a.product)&&a.stage>=i+2).length,
     target:products.reduce((n,p)=>n+p.targets[i],0)
   }));
 }
-if (typeof module !== 'undefined') module.exports={snapshot,applyReview,report,stages};
+function stakeholders(accounts){
+  return accounts.flatMap(account=>account.people.map(([name,role,status,last])=>({account,name,role,status,last})));
+}
+if(typeof module!=='undefined')module.exports={snapshot,applyReview,report,stages,stakeholders};

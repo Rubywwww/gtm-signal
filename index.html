@@ -1,30 +1,24 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GTM Decision Engine | Account overview</title>
-<link rel="stylesheet" href="weekly.css">
-</head>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GTM Decision Engine</title>
+<link rel="stylesheet" href="weekly.css"></head>
 <body>
-<header><div class="wrap">
-<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="#70e1ba" d="M2 8l13-7 13 7-13 7zM2 14l5-2.7 8 4.4 8-4.4 5 2.7-13 7zM2 20l5-2.7 8 4.4 8-4.4 5 2.7-13 7z"/></svg>
-<b>GTM Decision Engine</b><span class="demo">Fictional demo</span></div></header>
+<header><div class="wrap top"><b>GTM Decision Engine</b><span>Fictional demo</span>
+<button id="digest">Slack digest</button></div></header>
 <main class="wrap">
-<div class="title"><div><h1>Account overview</h1><p id="caption"></p></div>
+<nav aria-label="Workspace"></nav>
+<div class="heading"><h1 id="title"></h1>
 <select id="scope" aria-label="Workstream"><option value="">All workstreams</option></select></div>
-<section id="metrics" aria-label="Quarterly performance"></section>
-<section class="panel">
-<nav aria-label="Account lists"><button id="current">Existing accounts</button><button id="new">Recommendations</button></nav>
-<div class="filters"><input type="search" id="query" placeholder="Search accounts" aria-label="Search accounts">
-<select id="tier" aria-label="Tier"><option value="">All tiers</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option></select>
-<select id="filter" aria-label="Stage or review status"></select></div>
-<div id="rows"></div></section>
-<p id="note"></p><div id="feedback" role="status"></div>
+<div id="summary"></div>
+<div class="filters">
+<input type="search" id="query" aria-label="Search this view" placeholder="Search">
+<select id="tier" aria-label="Tier"></select>
+<select id="filter" aria-label="Status"></select></div>
+<div id="rows"></div>
+<footer>30 June 2026 · Simulated data · <button id="reset">Reset demo</button></footer>
 </main>
-<dialog id="detail" aria-labelledby="accountName"></dialog>
-<script src="products.js"></script>
-<script src="decision.js"></script>
-<script src="weekly.js"></script>
-<script src="overview.js"></script>
+<dialog id="detail" aria-labelledby="record"></dialog>
+<div id="feedback" role="status"></div>
+<script src="products.js"></script><script src="decision.js"></script><script src="weekly.js"></script><script src="overview.js"></script>
 </body></html>
