@@ -20,6 +20,8 @@ function persist(message){
   catch{notify(message+' · This session only')}
 }
 saved.history ||= {};
+saved.deals ||= [];
+for(const key of saved.deals)handoff(model,key);
 function play(product,tier){
   const [name,...waves]=product.plays[tier];
   const key=product.id+'/'+tier;
@@ -32,7 +34,7 @@ function sequence(a){
 function stateText(a){
   const {completed,total,current}=sequence(a);
   return current ? 'Wave '+(completed.length+1)+' of '+total+' · '+current.team :
-    completed.length+'/'+total+' done · '+(a.stage===4?'Won':'No steps left');
+    completed.length+'/'+total+' done · No steps left';
 }
 const views=['Accounts','People','Plays','Sales review'];
 let view=0;
@@ -55,7 +57,7 @@ function selectView(i){
   $('query').value='';
   $('query').placeholder=['Search accounts','Search people or firms','Search plays','Search suggestions'][i];
   const opts=[stages,[...new Set(stakeholders(model.accounts).map(p=>p.status))],[],salesStatuses][i];
-  $('filter').hidden=i===2;
+  $('filter').hidden=i===2||i===0;
   $('filter').replaceChildren(new Option(i===0?'All stages':'All statuses',''),...opts.map(s=>new Option(s,s)));
   if(i===3)$('filter').value='Pending';
   $('tier').replaceChildren(new Option('All tiers',''),...(i===3?[1,2]:[1,2,3]).map(t=>new Option('Tier '+t,t)));
@@ -68,26 +70,23 @@ function render(){
   const plays=products().flatMap(product=>[1,2,3].map(tier=>play(product,tier)));
   const items=[accounts,people,plays,reviews][view];
   const text=$('query').value.trim().toLowerCase();
-  const filtered=items.filter(row=>{
+  const matching=items.filter(row=>{
     const a=row.account||row;
     return (!$('tier').value||Number($('tier').value)===(a.tier||a.suggested)) &&
-      (!$('filter').value||$('filter').value===(row.status||stages[a.stage])) &&
+      (view===0||!$('filter').value||$('filter').value===(row.status||stages[a.stage])) &&
       [row.name,a.name,row.role,a.owner,a.product.name,a.reason].join(' ').toLowerCase().includes(text);
   });
-  if(view===0)filtered.sort((a,b)=>Number(a.stage===4)-Number(b.stage===4)||a.tier-b.tier||b.age-a.age);
+  const filtered=matching.filter(a=>view!==0||!$('filter').value||stages[a.stage]===$('filter').value);
+  if(view===0)filtered.sort((a,b)=>a.tier-b.tier||b.age-a.age);
   if(view===2)filtered.sort((a,b)=>a.tier-b.tier);
   document.querySelector('nav').innerHTML=views.map((v,i)=>`<button data-page="${i}" aria-pressed="${view===i}">${v}${i===3?' <em>'+pending+'</em>':''}</button>`).join('');
   $('title').innerHTML=views[view]+' <span>'+filtered.length+'</span>';
-  const summary=[
-    '<span>Q2 goals</span>'+report(products(),accounts).map(m=>`<span>${m.label} <b>${m.actual}/${m.target}</b>${m.actual>=m.target?' ✓':''}</span>`).join(''),
-    'Open a contact to see the last interaction and related account.',
-    'Select a sequence to add, reorder or assign waves.',
-    'HubSpot tasks for Tier 1 and 2 only. Tier 3 goes straight to Clay nurture.'
-  ];
-  $('summary').innerHTML=summary[view];
+  $('summary').hidden=view!==0;
+  $('summary').innerHTML=view===0 ? report(products(),matching).map((m,i)=>
+    '<button class="dot s'+i+'" data-stage="'+i+'" aria-pressed="'+($('filter').value===m.label)+'">'+m.label+' <b>'+m.actual+'</b></button>').join('') : '';
   let labels,cells;
   if(view===0){
-    labels=['Account','Stage','Play progress','Owner','People','Last touch'];
+    labels=['Account','ABM stage','Play progress','Owner','People','Last touch'];
     cells=a=>[primary(a.name, tierText(a.tier)+' · '+a.product.name),stageLabel(a),progress(a),owner(a),a.people.length,age(a)];
   }else if(view===1){
     labels=['Stakeholder','Status','Account','Last interaction','Owner'];
@@ -119,5 +118,13 @@ $('reset').onclick=()=>{
     try{localStorage.removeItem(storageKey)}catch{}
     location.reload();
   }
+};
+$('summary').onclick=e=>{
+  const button=e.target.closest('[data-stage]');
+  if(!button)return;
+  const label=stages[Number(button.dataset.stage)];
+  $('filter').value=$('filter').value===label?'':label;
+  render();
+  $('summary').querySelector('[data-stage="'+button.dataset.stage+'"]').focus();
 };
 selectView(0);

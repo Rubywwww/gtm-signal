@@ -113,3 +113,27 @@ ol{padding-left:20px}li{padding:4px}
 .v2 td:nth-child(2){white-space:normal;width:17%}
 #waves .split{flex-wrap:wrap;gap:6px}
 }
+/* Account stages double as the stage filter. */
+#summary[hidden]{display:none}
+#summary {gap:4px 12px;margin:8px 0 12px}
+#summary button{padding:5px 4px;color:var(--muted);font-size:13px;font-weight:450;border-bottom:2px solid transparent}
+#summary button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
+#summary button b{margin-left:3px}
+.s1:before{background:#658cb5}.s2:before{background:#cf8616}.s3:before{background:#008567}
+dialog .block{margin-top:20px;padding:18px 0 0;border-top:1px solid #d4dfe1}
+.block h3:first-child{margin:0 0 6px}
+.block .split h3{margin:0}
+.block .split+small{margin-top:5px}
+.block p{margin:8px 0}
+.block .timeline{margin:14px 0 0}
+.block .linked:first-of-type{border:none}
+.block .timeline .done div{display:none}
+.block .timeline .done b{font-weight:500;color:var(--muted)}
+.block #play{white-space:nowrap}
+.block .current{color:var(--green)}
+@media(max-width:540px){
+  #summary{gap:3px 10px}
+  #summary button{padding:4px 0;font-size:12px}
+  #summary button b{margin:0}
+  nav{gap:2px}
+}

@@ -1,5 +1,6 @@
 function show(title,caption,html){
   const d=$('detail');
+  d.className='';
   d.innerHTML=`<button id="close" aria-label="Close">×</button><small>${safe(caption)}</small><h2 id="record">${safe(title)}</h2>${html}`;
   $('close').onclick=()=>d.close();
   if(!d.open)d.showModal();
@@ -18,11 +19,14 @@ function accountDetail(a){
   const {completed,pending,current}=sequence(a);
   const next=current?.action||'No steps left';
   show(a.name,a.product.name+' · Tier '+a.tier,`
-    <div class="split">${stageLabel(a)} ${hubLink(a)}</div>
+    <section class="block">
+    <div class="split"><h3>ABM stage</h3>${stageLabel(a)}</div>
+    <p>${safe(a.next||'No engagement recorded yet.')}</p>
     <p>${owner(a)} · Last activity ${a.age?a.age+' days ago':'today'}</p>
-    <h3>Account context</h3><p>${safe(a.next||'New enrolment. No prior activity recorded.')}</p>
+    ${hubLink(a)}</section>
+    <section class="block">
     <div class="split"><h3>${safe(p.name)}</h3><button id="play">Edit sequence</button></div>
-    <b>${stateText(a)}</b>
+    <small>${completed.length} of ${completed.length+pending.length} waves complete</small>
     <ol class="timeline">${[...completed,...pending].map((wave,i)=>{
       const done=i<completed.length;
       return `<li class="${done?'done':i===completed.length?'current':''}">
@@ -31,11 +35,11 @@ function accountDetail(a){
       </li>`;
     }).join('')}</ol>
     ${current?`<button id="complete" class="primary">Complete wave ${completed.length+1}</button>`:
-      `<p>${a.stage===4?'Deal won. Outreach closed.':'Sequence ended. The deal is still open. No follow-up is scheduled.'}</p>`}
+      '<p>Sequence complete. No follow-up scheduled.</p>'}
     ${completed.length>a.done?'<button id="undo">Undo last completion</button>':''}
-    <h3>Stakeholders · ${people.length}</h3>
+    </section><section class="block"><h3>Stakeholders · ${people.length}</h3>
     ${people.map((person,i)=>`<button class="linked" data-person="${i}"><span>${safe(person.name)}<small>${safe(person.role)}</small></span>${safe(person.status)}</button>`).join('')||'<p>No verified contacts yet.</p>'}
-    ${a.via?'<p>Enrolled via '+a.via+' · '+safe(a.source)+'</p>':''}`);
+    </section>`);
   function updateHistory(history){
     saved.history[a.key]=history;
     persist('Account progress updated');
@@ -46,19 +50,27 @@ function accountDetail(a){
   $('play').onclick=()=>playDetail(p,a);
   document.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>personDetail(people[b.dataset.person]));
   if($('preview'))$('preview').onclick=()=>{
-    show(a.name,'HubSpot company preview · fictional',`<p>Record ${safe(a.key)} · ${stages[a.stage]}</p>
+    show(a.name,'HubSpot company preview · fictional',`<p>Record ${safe(a.key)} · ABM stage: ${stages[a.stage]}</p>
       <h3>Owner</h3>${owner(a)}<h3>Play</h3>${safe(p.name)}<h3>Next action</h3>${safe(next)}
-      <p>No live CRM record is connected.</p><button id="back">Back to account</button>`);
+      <section class="block"><h3>Simulate a deal opening</h3><p>Stops standard plays and removes this account and its contacts from this workstream’s ABM views.</p>
+      <div class="split"><button id="back">Back to account</button><button class="primary" id="handoff">Simulate deal</button></div></section>`);
     $('back').onclick=()=>accountDetail(a);
+    $('handoff').onclick=()=>{
+      if(!handoff(model,a.key))return;
+      saved.deals.push(a.key);
+      $('detail').close();
+      persist(a.name+' moved to deal management');
+      render();
+    };
   };
 }
 function personDetail(person){
   const a=person.account;
   show(person.name,person.role,`<button id="company">${safe(a.name)} ↗</button>
     <p>${safe(a.product.name)} · Tier ${a.tier} · ${owner(a)}</p>
-    <h3>Contact status</h3>${safe(person.status)}
-    <h3>Last interaction</h3>${safe(person.last)}
-    <h3>Account play</h3>${safe(play(a.product,a.tier).name)}`);
+    <section class="block"><h3>Contact status</h3>${safe(person.status)}
+    <h3>Last interaction</h3>${safe(person.last)}</section><section class="block">
+    <h3>Account play</h3>${safe(play(a.product,a.tier).name)}</section>`);
   $('company').onclick=()=>accountDetail(a);
 }
 function playDetail(p,from){
@@ -69,11 +81,11 @@ function playDetail(p,from){
       <label>Play name<input id="playName" type="text" maxlength="80" required value="${safe(p.name)}"></label>
       <div id="waves"></div>
       <button type="button" id="addWave">+ Add wave</button>
-      <p>Updates future steps for all open accounts in this tier, including those with no steps left. Completed work and won deals stay unchanged. No messages are sent.</p>
+      <p>Changes apply to future waves for every pre-deal account in this tier, including finished sequences.</p>
       <button class="primary">Save sequence</button>
     </form>
     <h3>Accounts · ${firms.length}</h3>
-    ${firms.map((a,i)=>`<button class="linked" data-firm="${i}">${safe(a.name)}<small>${stateText(a)}</small></button>`).join('')}`);
+    ${firms.map((a,i)=>`<button class="linked" data-firm="${i}">${safe(a.name)}<small>${stateText(a)}</small></button>`).join('')}</section>`);
   function draw(focus){
     $('waves').innerHTML=draft.map((w,i)=>`<fieldset data-wave="${i}">
       <legend>Wave ${i+1}</legend>
@@ -127,14 +139,14 @@ function playDetail(p,from){
 function reviewDetail(p){
   const {product}=p;
   show(p.name,product.name+' · HubSpot task '+p.task,`
-    <p>${safe(p.source)} · ${safe(p.reason)}</p>
+    <section class="block"><p>${safe(p.source)} · ${safe(p.reason)}</p>
     <p>Assigned to ${safe(p.owner)} · Suggested Tier ${p.suggested}</p>
-    <h3>Known contacts</h3>${p.people.map(c=>safe(c[0]+' · '+c[1])).join('<br>')||'No verified contacts'}
+    <h3>Known contacts</h3>${p.people.map(c=>safe(c[0]+' · '+c[1])).join('<br>')||'No verified contacts'}</section><section class="block">
     ${p.status==='Pending'?`<form id="review"><h3>Rep decision</h3>
     ${[1,2].map(t=>`<label><input name="tier" type="radio" value="${t}" ${t===p.suggested?'checked':''}> Tier ${t} · ${safe(play(product,t).name)}</label>`).join('')}
     <label>Feedback for the weekly Clay review<textarea name="reason" maxlength="300" placeholder="Optional reason for changing or declining"></textarea></label>
     <div class="split"><button type="button" id="decline">Decline</button><button class="primary">Accept &amp; enrol</button></div>
-    <p>Demo only. No messages or CRM updates.</p></form>`:`<h3>${p.status}${p.tier?' · Tier '+p.tier:''}</h3>${safe(p.feedback)}`}`);
+    </form>`:`<h3>${p.status}${p.tier?' · Tier '+p.tier:''}</h3>${safe(p.feedback)}`}</section>`);
   if(!$('review'))return;
   function decide(status){
     const form=new FormData($('review'));
@@ -150,10 +162,11 @@ function reviewDetail(p){
 function digest(){
   const accounts=scoped(model.accounts),reviews=scoped(model.prospects);
   const pending=reviews.filter(r=>r.status==='Pending');
-  const stale=accounts.filter(a=>a.stage!==4&&a.tier!==3&&a.age>=7);
+  const stale=accounts.filter(a=>a.tier!==3&&a.age>=7);
   const log=reviews.filter(r=>r.status!=='Pending');
   const lines=['Weekly GTM review · 30 June · '+products().map(p=>p.name).join(' / '),
-    report(products(),accounts).map(m=>m.label+' '+m.actual+'/'+m.target).join(' · '),
+    report(products(),accounts).map(m=>m.label+' '+m.actual).join(' · '),
+    ...products().map(p=>p.name+' · Q2 handoffs '+[...model.deals].filter(k=>k.startsWith(p.id+'/')).length+'/'+p.dealGoal),
     '', 'HubSpot decisions needed ('+pending.length+')',
     ...pending.map(r=>r.owner+' · '+r.name+' · T'+r.suggested+' · '+r.task),
     '', 'No activity for 7+ days ('+stale.length+')',

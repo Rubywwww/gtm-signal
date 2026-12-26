@@ -4,7 +4,7 @@ const streams = [
     id: 'loom', name: 'Loomyard', market: 'Apparel inventory',
     buyer: 'Merchandising director', proof: 'Replay a stock transfer across three stores',
     path: 'Stock replay → regional trial → annual store licence',
-    targets: [5, 3, 1],
+    dealGoal: 3, dealIds: ['a6'],
     plays: {
       1: ['Stock discrepancy outreach',
         ['Marketing','Chocolate mailer','Send a chocolate bar with a QR link to a stock replay. Confirm delivery before handing over.'],
@@ -20,11 +20,11 @@ const streams = [
     },
     accounts: [
       ['a1','Palegrove Apparel','Jo Chen',1,2,1,2,'Mailer delivered. Buyer asked about transfer costs across three shops.'],
-      ['a2','Rindle Studio','Jo Chen',2,1,1,4,'Confirm the planning lead can attend'],
-      ['a3','Cloud Hem','Sam Vale',3,0,1,11,'Check whether the guide reached the buyer'],
-      ['a4','Moss & Spindle','Sam Vale',1,3,2,1,'Review pilot results with regional leads'],
-      ['a5','Purlway Stores','Jo Chen',2,2,2,7,'Send the replenishment plan'],
-      ['a6','Thimble North','Sam Vale',1,4,2,6,'Hand over store rollout to onboarding']
+      ['a2','Rindle Studio','Jo Chen',2,2,1,4,'The planner replied asking for clinic dates.'],
+      ['a3','Cloud Hem','Sam Vale',3,1,1,11,'The retail lead visited the guide landing page.'],
+      ['a4','Moss & Spindle','Sam Vale',1,3,2,1,'The regional team held a discovery meeting to assess fit.'],
+      ['a5','Purlway Stores','Jo Chen',2,1,2,7,'The planning lead attended the clinic.'],
+      ['a6','Thimble North','Sam Vale',1,3,2,6,'Hand over store rollout to onboarding']
     ],
     prospects: [
       ['p1','Birchweft','Jo Chen','Signal','Hiring a regional inventory planner',1,'HS-1041'],
@@ -36,13 +36,13 @@ const streams = [
     id: 'cove', name: 'Covebeam', market: 'Hotel energy',
     buyer: 'Hotel facilities manager', proof: 'Compare heating schedules with occupancy at one hotel',
     path: 'Site review → seasonal pilot → group subscription',
-    targets: [4, 3, 1],
+    dealGoal: 2, dealIds: ['b6'],
     plays: {
       1: ['On-site energy review',
         ['Sales','Choose a hotel','Agree a test property with the facilities lead.'],
         ['Marketing','Prepare comparison','Send the occupancy and heating schedule comparison.'],
-        ['Sales','Run the pilot','Review the comparison and agree a seasonal pilot.'],
-        ['Sales','Rollout review','Discuss pilot outcomes and group rollout.']],
+        ['Sales','Discovery follow-up','Confirm the decision criteria with the facilities lead.'],
+        ['Sales','Executive briefing','Invite the sponsor to review fit before opening an opportunity.']],
       2: ['Facilities roundtable',
         ['Marketing','Invite operators','Invite facilities leads to a peer discussion.'],
         ['Marketing','Host roundtable','Compare heating schedules and collect benchmark requests.'],
@@ -53,12 +53,12 @@ const streams = [
         ['Marketing','Share replay','Send the recording and review specific requests.']]
     },
     accounts: [
-      ['b1','Ember Quay Hotels','Ari Moss',1,3,2,3,'Agree pilot dates with the property lead'],
-      ['b2','Juniper Steps','Mia Wells',2,1,1,9,'Confirm the operations director'],
-      ['b3','The Vale Lofts','Mia Wells',3,1,2,5,'Send the webinar recording'],
-      ['b4','Lakebell Inns','Ari Moss',1,2,1,2,'Request occupancy data for the selected site'],
-      ['b5','Stillwater Arch','Mia Wells',2,0,0,14,'Identify the facilities lead'],
-      ['b6','Hearthline House','Ari Moss',1,4,4,8,'Schedule group onboarding']
+      ['b1','Ember Quay Hotels','Ari Moss',1,3,2,3,'The facilities manager joined discovery and shared a property for comparison.'],
+      ['b2','Juniper Steps','Mia Wells',2,2,1,9,'The operations director replied with a preferred date.'],
+      ['b3','The Vale Lofts','Mia Wells',3,1,2,5,'The facilities lead attended the webinar.'],
+      ['b4','Lakebell Inns','Ari Moss',1,2,1,2,'The engineer requested a sample site comparison by email.'],
+      ['b5','Stillwater Arch','Mia Wells',2,0,0,14,'Facilities contact not yet confirmed.'],
+      ['b6','Hearthline House','Ari Moss',1,3,4,8,'Schedule group onboarding']
     ],
     prospects: [
       ['p4','Ferryshade Hotels','Mia Wells','Lookalike','Comparable portfolio of seasonal coastal hotels',2,'HS-1050'],
@@ -71,14 +71,14 @@ const streams = [
 const contacts={
   a1:[['Leah Cole','Merchandising director','Met','Shared stock data'],['Noah Bell','Operations lead','Replied','Asked about lead times']],
   a2:[['Isla Heath','Planning manager','Replied','Requested clinic dates']],
-  a3:[['Owen Day','Retail lead','Contacted','Guide delivered']],
-  a4:[['Rae Hart','Commercial director','Evaluating','Reviewing trial results'],['Mina Ford','Finance lead','Met','Discussed cost model'],['Ben Hall','IT lead','Identified','No contact yet']],
+  a3:[['Owen Day','Retail lead','Visited','Viewed guide']],
+  a4:[['Rae Hart','Commercial director','Evaluating','Discussed evaluation criteria'],['Mina Ford','Finance lead','Met','Discussed cost model'],['Ben Hall','IT lead','Identified','No contact yet']],
   a5:[['Amy Lee','Head of planning','Met','Attended clinic']],
   a6:[['Lou Reedman','Retail director','Customer','Signed store rollout']],
-  b1:[['Nell Park','Facilities manager','Evaluating','Selected pilot site'],['Gus Shaw','GM','Met','Discussed seasonal trial']],
+  b1:[['Nell Park','Facilities manager','Evaluating','Joined discovery'],['Gus Shaw','GM','Met','Discussed site selection']],
   b2:[['Maya Lake','Operations director','Replied','Proposed a new date']],
   b3:[['Joan Lane','Facilities lead','Attended','Joined webinar']],
-  b4:[['Kit Wood','Group engineer','Met','Reviewed site plan'],['Lin Avery','Finance lead','Identified','No contact yet']],
+  b4:[['Kit Wood','Group engineer','Replied','Requested example'],['Lin Avery','Finance lead','Identified','No contact yet']],
   b5:[['Cara Ash','Hotel manager','Identified','No contact yet']],
   b6:[['Oli West','General manager','Customer','Signed subscription']],
   p1:[['Ali Ray','Inventory director','Identified','No contact yet']],

@@ -2,25 +2,25 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const products=require('./products');
 const {snapshot,applyReview,report}=require('./decision');
-test('combined and workstream milestones use distinct goals',()=>{
+test('ABM counts include only pre-deal accounts and stay scoped',()=>{
   const {accounts}=snapshot(products);
-  assert.deepEqual(report(products,accounts).map(m=>[m.actual,m.target]),[[7,9],[4,6],[2,2]]);
-  assert.deepEqual(report([products[0]],accounts).map(m=>m.actual),[4,2,1]);
-  assert.deepEqual(report([products[1]],accounts).map(m=>m.actual),[3,2,1]);
+  assert.deepEqual(report(products,accounts).map(m=>m.actual),[3,3,4,2]);
+  assert.deepEqual(report([products[0]],accounts).map(m=>m.actual),[1,2,2,1]);
+  assert.deepEqual(report([products[1]],accounts).map(m=>m.actual),[2,1,2,1]);
 });
 test('enrolment needs an accepted decision with a valid tier and happens once',()=>{
   const model=snapshot(products),key=model.prospects[0].key;
   for(const tier of [null,undefined,0,4])assert.equal(applyReview(model,key,'Accepted',tier),false);
   assert.ok(applyReview(model,key,'Accepted',2));
   assert.equal(applyReview(model,key,'Accepted',1),false);
-  assert.equal(model.accounts.length,15);
+  assert.equal(model.accounts.length,13);
   assert.equal(model.accounts.at(-1).product.plays[model.accounts.at(-1).tier][1],products[0].plays[2][1]);
 });
 test('a decline never enrols',()=>{
   const model=snapshot(products),key=model.prospects[2].key;
   assert.ok(applyReview(model,key,'Declined'));
   assert.equal(applyReview(model,key,'Accepted',3),false);
-  assert.equal(model.accounts.length,14);
+  assert.equal(model.accounts.length,12);
 });
 test('duplicate records within a workstream are rejected',()=>{
   assert.throws(()=>snapshot([products[0],products[0]]),/Duplicate/);
@@ -52,12 +52,31 @@ test('wave history retains the action and owner after template edits',()=>{
   assert.equal(revised.current.id,'email');
   assert.equal(revised.total,3);
 });
-test('finished open accounts receive new waves while won deals stay closed',()=>{
+test('finished open accounts receive new waves while converted accounts stay closed',()=>{
   const a={done:2,stage:3}, steps=[{id:1},{id:2}];
   const initial=sequenceFor(a,steps);
   assert.equal(initial.current,undefined);
   assert.equal(a.stage,3);
   steps.push({id:3});
   assert.equal(sequenceFor(a,steps,initial.completed).current.id,3);
-  assert.equal(sequenceFor({...a,stage:4},steps,initial.completed).current,undefined);
+  assert.equal(sequenceFor({...a,hasDeal:true},steps,initial.completed).current,undefined);
+});
+
+test('deal creation removes active ABM and people without waiting for a win',()=>{
+  const {handoff,stakeholders}=require('./decision');
+  const model=snapshot(products);
+  const a=model.accounts.find(a=>a.key==='cove/b1');
+  assert.equal(a.stage,3);
+  assert(handoff(model,a.key));
+  assert(!model.accounts.includes(a));
+  assert(!stakeholders(model.accounts).some(p=>p.account===a));
+  assert(!sequenceFor(a,[1,2,3,4]).current);
+  assert(!handoff(model,a.key));
+});
+test('CRM deal suppresses both rep review and direct nurture',()=>{
+  const p={...products[0],dealIds:['p1','p3']};
+  const m=snapshot([p]);
+  assert(!m.accounts.some(a=>a.key==='loom/p3'));
+  assert(!m.prospects.some(a=>a.key==='loom/p1'));
+  assert(!applyReview(m,'loom/p1','Accepted',1));
 });
