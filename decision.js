@@ -1,5 +1,27 @@
-// Zero indicates missing engagement evidence. Only 1–3 map to CRM ABM values.
-const stages=['Unassigned','Aware','Interested','Evaluating'];
+const stages=['Aware','Interested','Evaluating'];
+const engagement=['Targeted','Engaged','Multi-threaded','Evaluating'];
+const weights={Intent:15,Growth:8,Change:10,Distress:7};
+function scoreFit(segment,facts){
+  const criteria=segment.criteria.map((label,i)=>({label,value:facts.fit[i],points:facts.fit[i]===true?[30,20,10][i]:0}));
+  const fit=criteria.reduce((n,c)=>n+c.points,0);
+  const seen=new Set();
+  const signals=[...facts.signals].sort((a,b)=>a[1]-b[1]).map(([kind,age,label])=>{
+    const fresh=age>=0&&age<=90&&!seen.has(kind);
+    if(fresh)seen.add(kind);
+    return {kind,age,label,points:fresh?Math.round((weights[kind]||0)*(age<=30?1:0.5)):0};
+  });
+  const timing=signals.reduce((n,s)=>n+s.points,0),total=fit+timing;
+  const tier=criteria[0].value!==true||fit<40?null:fit>=50&&total>=80?1:total>=60?2:3;
+  return {criteria,signals,fit,timing,total,tier};
+}
+function personStage(status){
+  return ({Visited:'Aware',Attended:'Aware',Replied:'Interested',Met:'Interested',Evaluating:'Evaluating'})[status]||'';
+}
+function engagementOf(people){
+  if(people.some(p=>p.abm==='Evaluating'))return 3;
+  const roles=new Set(people.filter(p=>p.abm==='Interested').map(p=>p.role));
+  return roles.size>=2?2:roles.size?1:0;
+}
 const accountKey=(product,id)=>product.id+'/'+id;
 
 function snapshot(products){
@@ -10,33 +32,44 @@ function snapshot(products){
       const key=accountKey(product,id);
       if(keys.has(key))throw Error('Duplicate account: '+key);
       keys.add(key);
-      return {key,product,name,owner,people:product.people[id]||[],url:product.records?.[id]};
+      const segment=product.membership[id];
+      const people=(product.people[id]||[]).map(([name,role,status,last],i)=>({
+        id:id+'-'+i,name,role,status,last,abm:personStage(status),
+        url:product.contactLinks?.[id+'-'+i],linkedin:product.linkedin?.[id+'-'+i]
+      }));
+      return {key,product,segment,name,owner,people,stage:engagementOf(people),url:product.records?.[id]};
     }
-    for(const [id,name,owner,tier,stage,done,age,next] of product.accounts){
+    for(const [id,name,owner,tier,done,age,next] of product.accounts){
       if(deals.has(accountKey(product,id)))continue;
-      accounts.push({...identity(id,name,owner),tier,stage,done,age,next});
+      accounts.push({...identity(id,name,owner),tier,done,age,next});
     }
-    for(const [id,name,owner,source,reason,suggested,task] of product.prospects){
+    for(const [id,name,owner,source,reason,task] of product.prospects){
       if(deals.has(accountKey(product,id)))continue;
       const firm=identity(id,name,owner);
+      const score=scoreFit(product.segments[firm.segment],product.facts[id]);
+      const suggested=score.tier;
+      if(!suggested)continue;
       if(suggested===3){
-        accounts.push({...firm,tier:3,stage:0,done:0,age:0,source,reason,via:'Clay'});
+        accounts.push({...firm,tier:3,score,done:0,age:0,source,reason,via:'Clay'});
       }else if([1,2].includes(suggested)&&task){
-        prospects.push({...firm,source,reason,suggested,task,status:'Pending'});
+        prospects.push({...firm,score,suggested,source,reason,task,status:'Pending'});
       }else throw Error('Invalid routing for '+id);
     }
   }
   return {accounts,prospects,deals};
 }
 
-function applyReview(model,key,status,tier,reason=''){
+function applyReview(model,key,status,tier,reason='',selected){
   const p=model.prospects.find(r=>r.key===key);
-  if(model.deals.has(key)||!p||p.status!=='Pending'||!['Accepted','Declined'].includes(status))return false;
+  if(model.deals.has(key)||!p||p.status!=='Pending'||!['Accepted','Declined','Research'].includes(status))return false;
   if(status==='Accepted'){
     if(![1,2].includes(tier)||model.accounts.some(a=>a.key===key))return false;
-    const {product,name,owner,people,url,source}=p;
-    model.accounts.push({key,product,name,owner,people,url,source,tier,stage:0,done:0,age:0,via:'HubSpot'});
+    const {product,name,owner,people,url,source,segment,stage,score}=p;
+    const enrolled=selected??people.map(person=>person.id);
+    if(!enrolled.length||enrolled.some(id=>!people.some(person=>person.id===id)))return false;
+    model.accounts.push({key,product,name,owner,people,url,source,tier,stage,segment,score,enrolled,done:0,age:0,via:'HubSpot'});
     p.tier=tier;
+    p.selection=enrolled;
   }
   p.status=status;
   p.feedback=reason;
@@ -55,12 +88,12 @@ function handoff(model,key){
 }
 function report(products,accounts){
   const rows=accounts.filter(a=>products.includes(a.product));
-  return stages.map((label,i)=>({label,actual:rows.filter(a=>a.stage===i).length}));
+  return engagement.map((label,i)=>({label,actual:rows.filter(a=>a.stage===i).length}));
 }
 function stakeholders(accounts){
-  return accounts.flatMap(account=>account.people.map(([name,role,status,last])=>({account,name,role,status,last})));
+  return accounts.flatMap(account=>account.people.map(person=>({...person,account})));
 }
-if(typeof module!=='undefined')module.exports={snapshot,applyReview,report,stages,stakeholders,handoff};
+if(typeof module!=='undefined')module.exports={snapshot,applyReview,report,stages,stakeholders,handoff,scoreFit,engagementOf};
 
 // Keep finished work as snapshots. Template edits can only change future steps.
 function sequenceFor(account,template,history){

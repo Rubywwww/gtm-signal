@@ -19,17 +19,17 @@ const streams = [
         ['Marketing','Send recording','Share the replay and flag evaluation requests for review.']]
     },
     accounts: [
-      ['a1','Palegrove Apparel','Jo Chen',1,2,1,2,'Mailer delivered. Buyer asked about transfer costs across three shops.'],
-      ['a2','Rindle Studio','Jo Chen',2,2,1,4,'The planner replied asking for clinic dates.'],
-      ['a3','Cloud Hem','Sam Vale',3,1,1,11,'The retail lead visited the guide landing page.'],
-      ['a4','Moss & Spindle','Sam Vale',1,3,2,1,'The regional team held a discovery meeting to assess fit.'],
-      ['a5','Purlway Stores','Jo Chen',2,1,2,7,'The planning lead attended the clinic.'],
-      ['a6','Thimble North','Sam Vale',1,3,2,6,'Hand over store rollout to onboarding']
+      ['a1','Palegrove Apparel','Jo Chen',1,1,2,'Mailer delivered. Buyer asked about transfer costs across three shops.'],
+      ['a2','Rindle Studio','Jo Chen',2,1,4,'The planner replied asking for clinic dates.'],
+      ['a3','Cloud Hem','Sam Vale',3,1,11,'The retail lead visited the guide landing page.'],
+      ['a4','Moss & Spindle','Sam Vale',1,2,1,'The regional team held a discovery meeting to assess fit.'],
+      ['a5','Purlway Stores','Jo Chen',2,2,7,'The planning lead attended the clinic.'],
+      ['a6','Thimble North','Sam Vale',1,2,6,'Hand over store rollout to onboarding']
     ],
     prospects: [
-      ['p1','Birchweft','Jo Chen','Signal','Hiring a regional inventory planner',1,'HS-1041'],
-      ['p2','Alto Thread','Sam Vale','Lookalike','Similar store count and seasonal replenishment cycle',2,'HS-1042'],
-      ['p3','Sable Fold','Jo Chen','Signal','Opened a second distribution centre',3,null]
+      ['p1','Birchweft','Jo Chen','Signal','Hiring a regional inventory planner','HS-1041'],
+      ['p2','Alto Thread','Sam Vale','Lookalike','Similar store count and seasonal replenishment cycle','HS-1042'],
+      ['p3','Sable Fold','Jo Chen','Signal','Opened a second distribution centre',null]
     ]
   },
   {
@@ -53,17 +53,17 @@ const streams = [
         ['Marketing','Share replay','Send the recording and review specific requests.']]
     },
     accounts: [
-      ['b1','Ember Quay Hotels','Ari Moss',1,3,2,3,'The facilities manager joined discovery and shared a property for comparison.'],
-      ['b2','Juniper Steps','Mia Wells',2,2,1,9,'The operations director replied with a preferred date.'],
-      ['b3','The Vale Lofts','Mia Wells',3,1,2,5,'The facilities lead attended the webinar.'],
-      ['b4','Lakebell Inns','Ari Moss',1,2,1,2,'The engineer requested a sample site comparison by email.'],
-      ['b5','Stillwater Arch','Mia Wells',2,0,0,14,'Facilities contact not yet confirmed.'],
-      ['b6','Hearthline House','Ari Moss',1,3,4,8,'Schedule group onboarding']
+      ['b1','Ember Quay Hotels','Ari Moss',1,2,3,'The facilities manager joined discovery and shared a property for comparison.'],
+      ['b2','Juniper Steps','Mia Wells',2,1,9,'The operations director replied with a preferred date.'],
+      ['b3','The Vale Lofts','Mia Wells',3,2,5,'The facilities lead attended the webinar.'],
+      ['b4','Lakebell Inns','Ari Moss',1,1,2,'The engineer requested a sample site comparison by email.'],
+      ['b5','Stillwater Arch','Mia Wells',2,0,14,'Facilities contact not yet confirmed.'],
+      ['b6','Hearthline House','Ari Moss',1,4,8,'Schedule group onboarding']
     ],
     prospects: [
-      ['p4','Ferryshade Hotels','Mia Wells','Lookalike','Comparable portfolio of seasonal coastal hotels',2,'HS-1050'],
-      ['p5','Bracken Lantern','Ari Moss','Signal','Announced a multi-site heating retrofit',1,'HS-1051'],
-      ['p6','Palewick Lodge','Ari Moss','Lookalike','Similar smaller seasonal properties',3,null]
+      ['p4','Ferryshade Hotels','Mia Wells','Lookalike','Comparable portfolio of seasonal coastal hotels','HS-1050'],
+      ['p5','Bracken Lantern','Ari Moss','Signal','Announced a multi-site heating retrofit','HS-1051'],
+      ['p6','Palewick Lodge','Ari Moss','Lookalike','Similar smaller seasonal properties',null]
     ]
   }
 ];
@@ -81,10 +81,35 @@ const contacts={
   b4:[['Kit Wood','Group engineer','Replied','Requested example'],['Lin Avery','Finance lead','Identified','No contact yet']],
   b5:[['Cara Ash','Hotel manager','Identified','No contact yet']],
   b6:[['Oli West','General manager','Customer','Signed subscription']],
-  p1:[['Ali Ray','Inventory director','Identified','No contact yet']],
+  p1:[['Ali Ray','Inventory director','Replied','Requested a stock replay'],['Ellis Reed','COO','Identified','No contact yet']],
+
   p2:[['Leo Green','Merchandiser','Identified','No contact yet']],
   p4:[['Kay Frost','Operations manager','Identified','No contact yet']],
   p5:[['Eve Neal','Facilities director','Identified','No contact yet']]
+};
+// Criteria are ordered by importance. Every workstream has its own segment rules.
+streams[0].segments={
+  regional:{name:'Regional retail',criteria:['Multi-store retailer','Central inventory planning','Transfer data available']},
+  seasonal:{name:'Seasonal retail',criteria:['Seasonal collections','Recurring markdown risk','Weekly stock exports'],
+    variants:{2:['Seasonal stock clinic',['Marketing','Invite buyers','Invite seasonal planners before markdown week.'],['Marketing','Run markdown clinic','Compare seasonal sell-through.'],['Sales','Range review','Offer a private range review.']]}}
+};
+streams[1].segments={
+  group:{name:'Hotel groups',criteria:['Multiple hotels','Central facilities team','Occupancy data available']},
+  resort:{name:'Seasonal resorts',criteria:['Seasonal occupancy','Variable heating demand','Room-level readings'],
+    variants:{2:['Seasonal energy clinic',['Marketing','Invite operators','Identify seasonal sites.'],['Marketing','Compare peak weeks','Review occupancy and heating peaks.'],['Sales','Private site review','Offer to model one seasonal property.']]}}
+};
+streams[0].membership={a1:'regional',a2:'seasonal',a3:'seasonal',a4:'regional',a5:'regional',a6:'regional',p1:'regional',p2:'seasonal',p3:'regional'};
+streams[1].membership={b1:'group',b2:'resort',b3:'resort',b4:'group',b5:'group',b6:'group',p4:'resort',p5:'group',p6:'resort'};
+// Synthetic facts for prospective accounts. Discovery source never contributes points.
+streams[0].facts={
+  p1:{fit:[true,true,true],signals:[['Growth',6,'Regional planner vacancy'],['Intent',2,'Inventory director requested a stock replay']]},
+  p2:{fit:[true,true,null],signals:[['Change',12,'New buying director']]},
+  p3:{fit:[true,true,null],signals:[['Growth',57,'Second distribution centre opened']]}
+};
+streams[1].facts={
+  p4:{fit:[true,true,true],signals:[['Growth',13,'Added a coastal property']]},
+  p5:{fit:[true,true,true],signals:[['Change',4,'Heating retrofit announced'],['Growth',9,'Expanded facilities team'],['Intent',15,'Requested energy benchmark']]},
+  p6:{fit:[true,true,null],signals:[]}
 };
 for(const product of streams){
   product.people=Object.fromEntries([...product.accounts,...product.prospects].map(([id])=>[id,contacts[id]||[]]));

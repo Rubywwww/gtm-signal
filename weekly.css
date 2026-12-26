@@ -137,3 +137,19 @@ dialog .block{margin-top:20px;padding:18px 0 0;border-top:1px solid #d4dfe1}
   #summary button b{margin:0}
   nav{gap:2px}
 }
+#accept:disabled{opacity:.45;cursor:not-allowed}
+#review .linked{justify-content:flex-start;gap:8px}
+#review .linked button{text-align:left}
+#review .split{margin:7px 0;gap:8px}
+#review .split b{white-space:nowrap}
+hr{border:none;border-top:1px solid var(--line);margin:14px 0}
+@media(max-width:680px){
+.filters{flex-wrap:wrap}
+.filters #query{flex:1 1 50%}
+.filters select{flex:1 1 auto}
+.v0 .dot{white-space:normal}
+nav{font-size:12px}
+#review .split{flex-wrap:wrap}
+}
+.block .split b{white-space:nowrap;flex-shrink:0}
+.block .split span{min-width:0}

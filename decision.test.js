@@ -4,9 +4,9 @@ const products=require('./products');
 const {snapshot,applyReview,report}=require('./decision');
 test('ABM counts include only pre-deal accounts and stay scoped',()=>{
   const {accounts}=snapshot(products);
-  assert.deepEqual(report(products,accounts).map(m=>m.actual),[3,3,4,2]);
-  assert.deepEqual(report([products[0]],accounts).map(m=>m.actual),[1,2,2,1]);
-  assert.deepEqual(report([products[1]],accounts).map(m=>m.actual),[2,1,2,1]);
+  assert.deepEqual(report(products,accounts).map(m=>m.actual),[5,4,1,2]);
+  assert.deepEqual(report([products[0]],accounts).map(m=>m.actual),[2,2,1,1]);
+  assert.deepEqual(report([products[1]],accounts).map(m=>m.actual),[3,2,0,1]);
 });
 test('enrolment needs an accepted decision with a valid tier and happens once',()=>{
   const model=snapshot(products),key=model.prospects[0].key;
@@ -39,8 +39,8 @@ test('accepted stakeholders join the account directory',()=>{
   const data=snapshot(products);
   const {stakeholders}=require('./decision');
   const before=stakeholders(data.accounts).length;
-  assert(applyReview(data,data.prospects[0].key,'Accepted',2,'Better for a clinic'));
-  assert.equal(stakeholders(data.accounts).length,before+1);
+  assert(applyReview(data,data.prospects[0].key,'Accepted',2,'Better for a clinic',['p1-0']));
+  assert.equal(stakeholders(data.accounts).length,before+2);
   assert.equal(data.prospects[0].feedback,'Better for a clinic');
 });
 const {sequenceFor}=require('./decision');
@@ -79,4 +79,28 @@ test('CRM deal suppresses both rep review and direct nurture',()=>{
   assert(!m.accounts.some(a=>a.key==='loom/p3'));
   assert(!m.prospects.some(a=>a.key==='loom/p1'));
   assert(!applyReview(m,'loom/p1','Accepted',1));
+});
+const {scoreFit,engagementOf}=require('./decision');
+test('suggested tier derives from fit and distinct recent signals only',()=>{
+ const segment=products[0].segments.regional;
+ const facts={fit:[true,true,true],signals:[['Intent',0,'Request'],['Intent',1,'Duplicate'],['Change',91,'Expired']]};
+ assert.equal(scoreFit(segment,facts).total,75);
+ assert.equal(scoreFit(segment,facts).tier,2);
+ facts.signals.push(['Growth',7,'Hiring']);
+ assert.equal(scoreFit(segment,facts).tier,1);
+ facts.fit[0]=null;
+ assert.equal(scoreFit(segment,facts).tier,null);
+});
+test('multiple roles can be engaged before a deal',()=>{
+ const people=[{role:'Director',abm:'Interested'},{role:'Planner',abm:'Interested'}];
+ assert.equal(engagementOf(people),2);
+ people[1].abm='Evaluating';
+ assert.equal(engagementOf(people),3);
+});
+test('a rep must select contacts and only those are enrolled',()=>{
+ const m=snapshot(products),k=m.prospects[0].key;
+ assert(!applyReview(m,k,'Accepted',1,'',[]));
+ assert(applyReview(m,k,'Accepted',1,'',['p1-0']));
+ assert.deepEqual(m.accounts.at(-1).enrolled,['p1-0']);
+ assert.equal(m.accounts.at(-1).people.length,2);
 });

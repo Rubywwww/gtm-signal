@@ -14,13 +14,13 @@ function hubLink(a){
   return '<button id="preview">HubSpot record · demo</button>';
 }
 function accountDetail(a){
-  const p=play(a.product,a.tier);
+  const p=play(a.product,a.tier,a.segment);
   const people=stakeholders([a]);
   const {completed,pending,current}=sequence(a);
   const next=current?.action||'No steps left';
-  show(a.name,a.product.name+' · Tier '+a.tier,`
+  show(a.name,a.product.name+' · '+segmentName(a)+' · Tier '+a.tier,`
     <section class="block">
-    <div class="split"><h3>ABM stage</h3>${stageLabel(a)}</div>
+    <div class="split"><h3>Engagement</h3>${stageLabel(a)}</div>
     <p>${safe(a.next||'No engagement recorded yet.')}</p>
     <p>${owner(a)} · Last activity ${a.age?a.age+' days ago':'today'}</p>
     ${hubLink(a)}</section>
@@ -38,7 +38,7 @@ function accountDetail(a){
       '<p>Sequence complete. No follow-up scheduled.</p>'}
     ${completed.length>a.done?'<button id="undo">Undo last completion</button>':''}
     </section><section class="block"><h3>Stakeholders · ${people.length}</h3>
-    ${people.map((person,i)=>`<button class="linked" data-person="${i}"><span>${safe(person.name)}<small>${safe(person.role)}</small></span>${safe(person.status)}</button>`).join('')||'<p>No verified contacts yet.</p>'}
+    ${people.map((person,i)=>`<button class="linked" data-person="${i}"><span>${safe(person.name)}<small>${safe(person.role)}</small></span>${safe(person.abm||"—")}</button>`).join('')||'<p>No verified contacts yet.</p>'}
     </section>`);
   function updateHistory(history){
     saved.history[a.key]=history;
@@ -50,7 +50,7 @@ function accountDetail(a){
   $('play').onclick=()=>playDetail(p,a);
   document.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>personDetail(people[b.dataset.person]));
   if($('preview'))$('preview').onclick=()=>{
-    show(a.name,'HubSpot company preview · fictional',`<p>Record ${safe(a.key)} · ABM stage: ${stages[a.stage]}</p>
+    show(a.name,'HubSpot company preview · fictional',`<p>Record ${safe(a.key)} · Engagement: ${engagement[a.stage]}</p>
       <h3>Owner</h3>${owner(a)}<h3>Play</h3>${safe(p.name)}<h3>Next action</h3>${safe(next)}
       <section class="block"><h3>Simulate a deal opening</h3><p>Stops standard plays and removes this account and its contacts from this workstream’s ABM views.</p>
       <div class="split"><button id="back">Back to account</button><button class="primary" id="handoff">Simulate deal</button></div></section>`);
@@ -66,22 +66,28 @@ function accountDetail(a){
 }
 function personDetail(person){
   const a=person.account;
+  const external=(url,pattern,title)=>pattern.test(url||'')?'<a target="_blank" rel="noopener" href="'+safe(url)+'">'+title+' ↗</a>':'';
+  const crm=external(person.url,/^https:\/\/app(?:-[a-z0-9]+)?\.hubspot\.com\//i,'HubSpot contact');
+  const linkedin=external(person.linkedin,/^https:\/\/(?:www\.)?linkedin\.com\/in\//i,'LinkedIn');
   show(person.name,person.role,`<button id="company">${safe(a.name)} ↗</button>
-    <p>${safe(a.product.name)} · Tier ${a.tier} · ${owner(a)}</p>
-    <section class="block"><h3>Contact status</h3>${safe(person.status)}
-    <h3>Last interaction</h3>${safe(person.last)}</section><section class="block">
-    <h3>Account play</h3>${safe(play(a.product,a.tier).name)}</section>`);
-  $('company').onclick=()=>accountDetail(a);
+    <p>${safe(a.product.name)} · ${safe(segmentName(a))} · ${owner(a)}</p>
+    <section class="block"><h3>ABM stage</h3>${safe(person.abm||'No engagement yet')}
+    <h3>Last interaction</h3>${safe(person.last)}</section>
+    <section class="block"><h3>HubSpot contact</h3>${crm||'<p>Demo record · '+safe(person.id)+' · No live link</p>'}
+    <p>${safe(person.role)} · ${safe(person.status)}</p>${linkedin}</section>
+    <section class="block"><h3>${a.suggested?'Suggested':'Account'} play</h3>${safe(play(a.product,a.tier||a.suggested,a.segment).name)}
+    ${a.enrolled?'<p>'+(a.enrolled.includes(person.id)?'Selected for outreach':'Not selected for outreach')+'</p>':''}</section>`);
+  $('company').onclick=()=>a.suggested?reviewDetail(a):accountDetail(a);
 }
 function playDetail(p,from){
-  const firms=model.accounts.filter(a=>a.product===p.product&&a.tier===p.tier);
+  const firms=model.accounts.filter(a=>a.product===p.product&&a.tier===p.tier&&a.segment===p.segment);
   const draft=p.steps.map(w=>({...w}));
-  show(p.name,p.product.name+' · Tier '+p.tier,`
+  show(p.name,p.product.name+' · '+segmentName(p)+' · Tier '+p.tier,`
     <form id="editor">
       <label>Play name<input id="playName" type="text" maxlength="80" required value="${safe(p.name)}"></label>
       <div id="waves"></div>
       <button type="button" id="addWave">+ Add wave</button>
-      <p>Changes apply to future waves for every pre-deal account in this tier, including finished sequences.</p>
+      <p>Changes apply to future waves for every pre-deal account in this segment and tier, including finished sequences.</p>
       <button class="primary">Save sequence</button>
     </form>
     <h3>Accounts · ${firms.length}</h3>
@@ -137,36 +143,59 @@ function playDetail(p,from){
   };
 }
 function reviewDetail(p){
-  const {product}=p;
-  show(p.name,product.name+' · HubSpot task '+p.task,`
-    <section class="block"><p>${safe(p.source)} · ${safe(p.reason)}</p>
-    <p>Assigned to ${safe(p.owner)} · Suggested Tier ${p.suggested}</p>
-    <h3>Known contacts</h3>${p.people.map(c=>safe(c[0]+' · '+c[1])).join('<br>')||'No verified contacts'}</section><section class="block">
-    ${p.status==='Pending'?`<form id="review"><h3>Rep decision</h3>
-    ${[1,2].map(t=>`<label><input name="tier" type="radio" value="${t}" ${t===p.suggested?'checked':''}> Tier ${t} · ${safe(play(product,t).name)}</label>`).join('')}
-    <label>Feedback for the weekly Clay review<textarea name="reason" maxlength="300" placeholder="Optional reason for changing or declining"></textarea></label>
-    <div class="split"><button type="button" id="decline">Decline</button><button class="primary">Accept &amp; enrol</button></div>
-    </form>`:`<h3>${p.status}${p.tier?' · Tier '+p.tier:''}</h3>${safe(p.feedback)}`}</section>`);
-  if(!$('review'))return;
-  function decide(status){
+  const {product,score}=p;
+  const contacts=stakeholders([p]);
+  const line=(label,value)=>'<div class="split"><span>'+safe(label)+'</span><b>'+safe(value)+'</b></div>';
+  show(p.name,product.name+' · '+segmentName(p),`
+    <div class="split"><b>Suggested Tier ${p.suggested}</b><b>${score.total}/100</b></div>
+    <p>${safe(p.owner)} · HubSpot task ${safe(p.task)}</p>
+    <section class="block"><h3>Why this account?</h3>
+    ${line('Company fit',score.fit+'/60')}
+    ${score.criteria.map(c=>line(c.label,c.value===null?'Unknown':'+'+c.points)).join('')}
+    <hr>${line('Buying signals',score.timing+'/40')}
+    ${score.signals.map(s=>line(s.label+' · '+s.kind+' · '+s.age+'d','+'+s.points)).join('')}
+    <p>Tier 1 requires 80 points and at least 50 fit points. Tier 2 starts at 60.</p>
+    <small>Discovered via ${safe(p.source)}</small></section>
+    <form id="review"><section class="block"><h3>Who to contact</h3>
+    ${contacts.map((person,i)=>`<div class="linked"><input aria-label="Select ${safe(person.name)}" type="checkbox" name="selected" value="${safe(person.id)}" ${p.status!=='Pending'?'disabled':''} ${(p.selection||[]).includes(person.id)?'checked':''}>
+    <button type="button" data-contact="${i}">${safe(person.name)} ↗<small>${safe(person.role)}</small></button></div>`).join('')}
+    </section><section class="block">
+    ${p.status==='Pending'?`<h3>Choose the play</h3>
+    ${[1,2].map(t=>`<label><input name="tier" type="radio" value="${t}" ${t===(p.choice||p.suggested)?'checked':''}> Tier ${t} · ${safe(play(product,t,p.segment).name)}</label>`).join('')}
+    <label>Feedback for Clay<textarea name="reason" maxlength="300" placeholder="What should change?">${safe(p.note||'')}</textarea></label>
+    <div class="split"><button type="button" id="decline">Decline</button><button type="button" id="research">Request research</button><button class="primary" id="accept">Accept &amp; enrol</button></div>
+    `:`<h3>${p.status}${p.tier?' · Tier '+p.tier:''}</h3>${safe(p.feedback)}`}</section></form>`);
+  document.querySelectorAll('[data-contact]').forEach(btn=>btn.onclick=()=>personDetail(contacts[btn.dataset.contact]));
+  if(p.status!=='Pending')return;
+  function sync(){
     const form=new FormData($('review'));
-    const tier=Number(form.get('tier')),reason=form.get('reason').trim();
-    if(!applyReview(model,p.key,status,tier,reason))return;
-    saved.reviews.push({key:p.key,status,tier,reason});
+    p.selection=form.getAll('selected');
+    p.choice=Number(form.get('tier'));
+    p.note=form.get('reason').trim();
+    $('accept').disabled=!p.selection.length;
+  }
+  $('review').oninput=sync;
+  sync();
+  function decide(status){
+    sync();
+    const tier=p.choice,reason=p.note,selected=p.selection;
+    if(!applyReview(model,p.key,status,tier,reason,selected))return;
+    saved.reviews.push({key:p.key,status,tier,reason,selected});
     $('detail').close();render();
-    persist(p.name+(p.tier?' enrolled · '+play(product,p.tier).name:' declined'));
+    persist(p.name+(p.tier?' enrolled · '+play(product,p.tier,p.segment).name:' · '+status));
   }
   $('review').onsubmit=e=>{e.preventDefault();decide('Accepted')};
   $('decline').onclick=()=>decide('Declined');
+  $('research').onclick=()=>decide('Research');
 }
 function digest(){
   const accounts=scoped(model.accounts),reviews=scoped(model.prospects);
   const pending=reviews.filter(r=>r.status==='Pending');
   const stale=accounts.filter(a=>a.tier!==3&&a.age>=7);
   const log=reviews.filter(r=>r.status!=='Pending');
-  const lines=['Weekly GTM review · 30 June · '+products().map(p=>p.name).join(' / '),
+  const lines=['Weekly GTM review · 30 June · '+products().map(p=>p.name).join(' / ')+' · '+$('segment').selectedOptions[0].text,
     report(products(),accounts).map(m=>m.label+' '+m.actual).join(' · '),
-    ...products().map(p=>p.name+' · Q2 handoffs '+[...model.deals].filter(k=>k.startsWith(p.id+'/')).length+'/'+p.dealGoal),
+    ...products().map(p=>p.name+' · Product Q2 handoffs '+[...model.deals].filter(k=>k.startsWith(p.id+'/')).length+'/'+p.dealGoal),
     '', 'HubSpot decisions needed ('+pending.length+')',
     ...pending.map(r=>r.owner+' · '+r.name+' · T'+r.suggested+' · '+r.task),
     '', 'No activity for 7+ days ('+stale.length+')',

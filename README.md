@@ -4,29 +4,36 @@ A shared view of accounts, people and campaigns across multiple Clay workstreams
 
 **Try the prototype** — Select **Code → Download ZIP**, extract the folder and open `index.html`. No setup or credentials required. The two products, people, tasks, quarterly results and interactions are fictional. Local edits persist in this browser when storage is available. Use **Reset demo** to restore the example.
 
-## Scope and HubSpot mapping
+## Product, segment and tier
 
-The dashboard manages **pre-deal accounts**. Use a custom HubSpot company property for ABM stage per workstream. Keep contact status, lead lifecycle, deal stage and campaign progress separate. The demo uses a fictional CRM snapshot.
+Choose a product, then a segment. Each segment defines fit criteria and its own editable sequences. For example, Loomyard uses a replenishment clinic for regional retailers and a markdown clinic for seasonal retailers at Tier 2. Keep industry as a descriptive field unless it changes the qualification test, buyer or offer.
 
-| Clay ABM stage | Example evidence | Typical next play |
-|---|---|---|
-| Aware | Site visit, event attendance or warm introduction | Relevant content or an invite |
-| Interested | Positive reply, pricing visit or trial signup | Personalised follow-up or peer webinar |
-| Evaluating | Submitted enquiry or discovery meeting | Stakeholder briefing or executive discussion |
+## Account review
 
-Leave the field blank until there is evidence. **Unassigned** is a filter for blank records. Tier assignment, a completed wave and elapsed time do not establish intent. Stage totals are current counts within the selected workstream, tier and search.
+Open **Birchweft**. Its proposed Tier 1 is 60 fit points plus 23 signal points. Inspect Ali Ray, select the contacts who should enter the sequence, then accept, change tier, request research or decline. All known contacts remain visible. Only selected contacts are enrolled.
 
-**Exit rule** — As soon as a deal exists for this account and workstream, stop standard ABM enrolment, including Tier 3 nurture. Sales manages the opportunity in HubSpot. Any subsequent outreach should be a deal-specific decision by the owner. Do not automatically re-enrol closed deals. The demo assumes one deal per account and workstream. Quarterly handoff goals appear in the Slack digest.
+- **Company fit (60)** — Three segment criteria score 30, 20 and 10. The first is mandatory. Missing the first or scoring under 40 keeps the record outside automatic routing.
+- **Buying signals (40)** — Intent 15, change 10, growth 8 and distress 7. Count the newest event per category once. Give full credit through 30 days, rounded half credit through 90 days and zero thereafter.
+- **Suggested priority** — Tier 1 needs 80 total and 50 fit. Tier 2 needs 60 total. Other eligible matches enter Tier 3 nurture. Discovery source adds no points. These are illustrative rules for new matches. Approved tiers remain human decisions.
+- **Routing** — Only Tier 1 and 2 generate rep tasks. Tier 3 routes to Clay without a sales task. Feedback goes into the weekly digest for review.
 
-Try **Ember Quay Hotels → HubSpot record · demo → Simulate deal**. The account leaves the active list, stakeholder directory and play sequence. Reset the demo to reverse the simulation.
+## People and account engagement
 
-## A weekly review
+Store ABM stage on the contact per product, separately from outreach history. Blank means no engagement evidence.
 
-1. **Accounts** — Filter to Tier 1. Select an ABM stage count to filter the list. Select it again to clear. Open a firm for its next action, play steps, stakeholders and HubSpot record preview.
-2. **People** — Search across both workstreams by name, role or company. Check individual engagement and last interaction. A contact can still be unengaged while their account is evaluating a product.
-3. **Plays** — Open a play to assign each wave to Marketing or Sales. Add, reorder or remove waves, then save the sequence. Open an account from the same panel to check its progress.
-4. **Sales review** — Inspect a suggested Tier 1 or 2 match and its reason. Accept the suggestion, change between those tiers or decline. Acceptance starts the matching play once and adds known contacts to People. Declines stay in review history. Tier 3 goes directly to the workstream’s Clay nurture play with no sales task.
-5. **Slack digest** — Preview or copy the current workstream summary, pending tasks, seven-day inactivity flags and rep feedback. Use declines and tier changes to review matching criteria each week.
+| ABM stage | Evidence |
+|---|---|
+| Aware | Website visit or event attendance |
+| Interested | Positive reply or substantive interaction |
+| Evaluating | Discovery or explicit evaluation |
+
+The demo rolls contacts up to account engagement. Aware alone leaves a firm Targeted. Interest from one role makes it Engaged. Two distinct interested job titles indicate Multi-threaded, a proxy for buying roles. An evaluator takes precedence. This is an outbound prioritisation aid, not an automatic MQL or deal. Company engagement remains separate from tier and wave completion.
+
+When a deal opens for this product, stop standard plays and remove the associated account and contacts from pre-deal views. Try **Ember Quay Hotels → HubSpot record → Simulate deal**. Reset the demo to reverse it.
+
+## Weekly review
+
+Use the dashboard for work across products. The Slack preview carries scoped engagement counts, pending decisions, seven-day inactivity flags, rep feedback and product-wide quarterly handoff targets. Keep historical pipeline, conversion and revenue reporting in HubSpot.
 
 ## Follow a sequence
 
@@ -57,6 +64,6 @@ Clay runs Find, Enrich, Transform and Create separately for each market. HubSpot
 
 ## Demo boundaries
 
-The browser simulates routing and enrolment. No live enrichment, CRM writes, sends, automatic learning or cross-user sync. HubSpot previews use fictional records. An optional product-level `records` mapping from account IDs to trusted HubSpot record URLs enables direct links in a private deployment. Keep real data out of this repository.
+The browser simulates routing and enrolment. No live enrichment, CRM writes, sends, automatic learning or cross-user sync. HubSpot previews use fictional records. Optional product-level `contactLinks` and `linkedin` maps use contact IDs. A `records` mapping from account IDs to trusted HubSpot record URLs enables direct links in a private deployment. Keep real data out of this repository.
 
 Run `node --test decision.test.js` using Node 20+.
