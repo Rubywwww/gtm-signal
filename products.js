@@ -115,11 +115,11 @@ streams[1].facts={
 streams[0].accounts.push(['b4','Lakebell Inns','Jo Chen',3,1,4,'Finance viewed the inventory guide for hotel shops.']);
 streams[0].membership.b4='regional';
 streams[0].contactABM={
-  'a1-0':['Interested','Champion'],'a1-1':['Interested','Operator'],
-  'a2-0':['Interested','Operator'],'a3-0':['Aware','Operator'],
+  'a1-0':['Interested','Champion'],'a1-1':['Interested','Gatekeeper'],
+  'a2-0':['Interested','Gatekeeper'],'a3-0':['Aware','Gatekeeper'],
   'a4-0':['Evaluating','Champion'],'a4-1':['Aware','Economic buyer'],'a4-2':['','Technical evaluator'],
   'a5-0':['Aware','Champion'],'b4-1':['Aware','Economic buyer'],
-  'p1-0':['Interested','Champion'],'p1-1':['','Economic buyer'],'p2-0':['','Operator']
+  'p1-0':['Interested','Champion'],'p1-1':['','Economic buyer'],'p2-0':['','Gatekeeper']
 };
 streams[1].contactABM={
   'b1-0':['Evaluating','Champion'],'b1-1':['Interested','Economic buyer'],

@@ -38,7 +38,7 @@ function stateText(a){
   return current ? 'Wave '+(completed.length+1)+' of '+total+' · '+current.team :
     completed.length+'/'+total+' done · No steps left';
 }
-const views=['Accounts','People','Plays','Account review'];
+const views=['Accounts','People','Plays','Review','Overview'];
 let view=0;
 const products=()=>streams.filter(p=>!$('scope').value||p.id===$('scope').value);
 const segmentName=a=>a.product.segments[a.segment].name;
@@ -62,6 +62,7 @@ const salesStatuses=['Pending','Research','Accepted','Declined'];
 function selectView(i){
   view=i;
   $('query').value='';
+  if(i===4){$('segment').value='';render();return}
   $('query').placeholder=['Search accounts','Search people or firms','Search plays','Search suggestions'][i];
   const opts=[engagement,stages,[],salesStatuses][i];
   $('threads').hidden=i!==0;
@@ -74,6 +75,9 @@ function selectView(i){
 function render(){
   const accounts=scoped(model.accounts), reviews=scoped(model.prospects);
   const pending=reviews.filter(r=>r.status==='Pending').length;
+  document.querySelector('nav').innerHTML=views.map((v,i)=>`<button data-page="${i}" aria-pressed="${view===i}">${v}${i===3?' <em>'+pending+'</em>':''}</button>`).join('');
+  document.querySelector('.filters').hidden=view===4;
+  if(view===4)return home(accounts,pending);
   const people=stakeholders(accounts);
   const plays=scoped(products().flatMap(product=>Object.keys(product.segments).flatMap(seg=>[1,2,3].map(tier=>play(product,tier,seg)))));
   const items=[accounts,people,plays,reviews][view];
@@ -89,7 +93,6 @@ function render(){
   if(view===3)filtered.sort((a,b)=>b.score.total-a.score.total);
   if(view===0)filtered.sort((a,b)=>a.tier-b.tier||b.age-a.age);
   if(view===2)filtered.sort((a,b)=>a.tier-b.tier);
-  document.querySelector('nav').innerHTML=views.map((v,i)=>`<button data-page="${i}" aria-pressed="${view===i}">${v}${i===3?' <em>'+pending+'</em>':''}</button>`).join('');
   $('title').innerHTML=views[view]+' <span>'+filtered.length+'</span>';
   let labels,cells;
   if(view===0){
@@ -128,4 +131,33 @@ $('reset').onclick=()=>{
 };
 $('scope').oninput=()=>{segments();render()};
 segments();
-selectView(0);
+function home(accounts,pending){
+  const signals=recentSignals(accounts);
+  $('title').textContent='From target accounts to opportunities';
+  $('rows').innerHTML=`
+    <p class="intro">Separate product lists make follow-up easy to miss. Give Sales and Marketing one view of who needs attention and which play comes next.</p>
+    <section class="flow" aria-label="Proposed workflow">
+      <article><b>01 · Clay</b>Find and enrich buyers by ICP. Score fit and signals, then draft outreach by buying role.</article>
+      <article><b>02 · HubSpot</b>Route SDR reviews, run campaigns and sequences, and track engagement through to deals.</article>
+      <article><b>03 · Claude</b>Coordinate plays and owners across products and segments in one workspace.</article>
+      <article><b>04 · Slack</b>Prompt weekly decisions on tiers, new signals and outreach drafts.</article>
+    </section>
+    <div class="brief"><section><h2>Plays by tier</h2>
+    <button data-tier="1">Tier 1 · Personal ↗<small>SDR approval → targeted mailer → personal sales briefing</small></button>
+    <button data-tier="2">Tier 2 · Hybrid ↗<small>SDR approval → webinar or roundtable → individual follow-up</small></button>
+    <button data-tier="3">Tier 3 · Automated ↗<small>Role-based outbound → content nurture → intent review</small></button>
+    </section><section><h2>This week</h2>
+    <button id="queue">${pending} awaiting SDR review ↗<small>Confirm the tier, stakeholders and Clay draft.</small></button>
+    ${signals.map((a,i)=>`<button data-signal="${i}">${safe(a.name)} · ${safe(a.product.name)} ↗<small>${safe(a.next)}</small></button>`).join('')}
+    </section></div>
+    <p class="intro">Aim for faster follow-up and more qualified opportunities. Review conversion by product and segment in HubSpot.</p>`;
+    <details><summary>How engagement changes the next step</summary><p><b>Sales replies</b> pause the sequence for review. Confirm intent and a next step before opening a deal.</p><p><b>Marketing engagement</b> stays in nurture until fit and repeated interest justify MQL review. Route explicit demo requests promptly.</p></details>
+  $('rows').onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    if(b.id==='queue')selectView(3);
+    else if(b.dataset.tier){selectView(2);$('tier').value=b.dataset.tier;render()}
+    else accountDetail(signals[b.dataset.signal]);
+  };
+}
+selectView(4);

@@ -78,7 +78,7 @@ function personDetail(person){
     <p>${safe(a.product.name)} · ${safe(segmentName(a))} · ${owner(a)}</p>
     <section class="block"><h3>${safe(a.product.name)} · ABM stage</h3>${safe(person.abm||'No engagement yet')}
     <h3>Buying role</h3>${safe(person.buyingRole||"Unknown")}
-    <h3>Last interaction</h3>${safe(person.last)}</section>
+    <h3>Clay draft · example</h3>${safe(draftFor(a,person))}<h3>Last interaction</h3>${safe(person.last)}</section>
     <section class="block"><h3>HubSpot contact</h3>${crm||'<p>Demo record · '+safe(person.id)+' · No live link</p>'}
     <p>${safe(person.role)} · ${safe(person.status)}</p>${linkedin}</section>
     <section class="block"><h3>${a.suggested?'Suggested':'Account'} play</h3>${safe(play(a.product,a.tier||a.suggested,a.segment).name)}
@@ -151,20 +151,15 @@ function playDetail(p,from){
 function reviewDetail(p){
   const {product,score}=p;
   const contacts=stakeholders([p]);
-  const line=(label,value)=>'<div class="split"><span>'+safe(label)+'</span><b>'+safe(value)+'</b></div>';
   show(p.name,product.name+' · '+segmentName(p),`
     <div class="split"><b>Suggested Tier ${p.suggested}</b><b>${score.total}/100</b></div>
     <p>${safe(p.owner)} · HubSpot task ${safe(p.task)}</p>
     <section class="block"><h3>Why this account?</h3>
-    ${line('Company fit',score.fit+'/60')}
-    ${score.criteria.map(c=>line(c.label,c.value===null?'Unknown':'+'+c.points)).join('')}
-    <hr>${line('Buying signals',score.timing+'/40')}
-    ${score.signals.map(s=>line(s.label+' · '+s.kind+' · '+s.age+'d','+'+s.points)).join('')}
-    <p>Tier 1 requires 80 points and at least 50 fit points. Tier 2 starts at 60.</p>
-    <small>Discovered via ${safe(p.source)}</small></section>
+    <p>${score.fit} fit + ${score.timing} signals · ${safe(score.signals.map(s=>s.label).join(' · '))}</p>
+    </section>
     <form id="review"><section class="block"><h3>Who to contact</h3>
     ${contacts.map((person,i)=>`<div class="linked"><input aria-label="Select ${safe(person.name)}" type="checkbox" name="selected" value="${safe(person.id)}" ${p.status!=='Pending'?'disabled':''} ${(p.selection||[]).includes(person.id)?'checked':''}>
-    <button type="button" data-contact="${i}">${safe(person.name)} ↗<small>${safe(person.role)}</small></button></div>`).join('')}
+    <button type="button" data-contact="${i}">${safe(person.name)} ↗<small>${safe(person.role)} · ${safe(person.buyingRole)}</small><small>Clay draft · ${safe(draftFor(p,person))}</small></button></div>`).join('')}
     </section><section class="block">
     ${p.status==='Pending'?`<h3>Choose the play</h3>
     ${[1,2].map(t=>`<label><input name="tier" type="radio" value="${t}" ${t===(p.choice||p.suggested)?'checked':''}> Tier ${t} · ${safe(play(product,t,p.segment).name)}</label>`).join('')}
@@ -194,22 +189,29 @@ function reviewDetail(p){
   $('decline').onclick=()=>decide('Declined');
   $('research').onclick=()=>decide('Research');
 }
+function recentSignals(accounts){
+  return accounts.filter(a=>a.next&&a.age<=7&&a.stage>0).sort((a,b)=>a.age-b.age).slice(0,2);
+}
+function draftFor(a,p){
+  const topic=a.product.id==='loom'?'stock transfers':'hotel energy use';
+  if(p.buyingRole==='Gatekeeper')return 'Who would be best placed to review '+topic+' at '+a.name+'?';
+  if(p.buyingRole==='Economic buyer')return 'Would a cost comparison for '+topic+' help your team assess potential savings?';
+  return 'Could we walk through one example of '+topic+' using a scenario from '+a.name+'?';
+}
 function digest(){
   const accounts=scoped(model.accounts),reviews=scoped(model.prospects);
   const pending=reviews.filter(r=>r.status==='Pending');
-  const stale=accounts.filter(a=>a.tier!==3&&a.age>=7);
-  const log=reviews.filter(r=>r.status!=='Pending');
-  const lines=['Weekly GTM review · 30 June · '+products().map(p=>p.name).join(' / ')+' · '+$('segment').selectedOptions[0].text,
-    'Multi-threaded '+accounts.filter(a=>breadth(a).label==='Multi-threaded').length+' · Single-threaded evaluations '+accounts.filter(a=>a.stage===2&&breadth(a).count===1).length,
-    report(products(),accounts).map(m=>m.label+' '+m.actual).join(' · '),
-    ...products().map(p=>p.name+' · Product Q2 handoffs '+[...model.deals].filter(k=>k.startsWith(p.id+'/')).length+'/'+p.dealGoal),
-    '', 'HubSpot decisions needed ('+pending.length+')',
-    ...pending.map(r=>r.owner+' · '+r.name+' · T'+r.suggested+' · '+r.task),
-    '', 'No activity for 7+ days ('+stale.length+')',
-    ...stale.map(a=>a.owner+' · '+a.name+' · '+stateText(a)),
-    '', 'Clay review · '+accounts.filter(a=>a.via==='Clay').length+' routed directly to nurture',
-    ...log.map(r=>r.name+' · '+r.source+' · '+r.status+(r.tier?' T'+r.tier:'')+(r.feedback?' · '+r.feedback:'')),
-    'Review declines and tier changes before adjusting next week’s matching rules.'];
+  const signals=recentSignals(accounts);
+  const sample=pending.find(r=>r.people.length)||accounts.find(a=>a.tier===3&&a.people.length);
+  const lines=['Weekly GTM brief · '+products().map(p=>p.name).join(' / ')+' · '+$('segment').selectedOptions[0].text,
+    '', 'New accounts · '+reviews.length+' sent to review · '+accounts.filter(a=>a.via==='Clay').length+' routed to nurture',
+    ...pending.map(r=>r.owner+' · '+r.name+' — accept Tier '+r.suggested+' or revise in HubSpot?'),
+    ...(pending.length?[]:['No pending SDR decisions.']),
+    '', 'Recent activity · existing accounts',
+    ...signals.map(a=>a.owner+' · '+a.name+' — '+a.next+' Next: '+(sequence(a).current?.title||'Review follow-up.')),
+    ...(signals.length?[]:['No recent engaged accounts.']),
+    ...(sample?['','Check the Clay draft · '+sample.people[0].name+' · '+sample.people[0].buyingRole,
+      '“'+draftFor(sample,sample.people[0])+'”','Does this match the buyer’s role and recent activity?']:[])];
   show('Weekly Slack digest','Preview only · nothing sent','<textarea aria-label="Slack message" id="copytext" readonly rows="16">'+safe(lines.join('\n'))+'</textarea><button class="primary" id="copy">Copy digest</button>');
   $('copy').onclick=async()=>{
     $('copytext').select();
