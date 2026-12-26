@@ -1,4 +1,4 @@
-# GTM Workspace
+# GTM Intelligence Hub
 
 Each product has its own ICP segments, Clay tables and campaigns. Sales and Marketing need one place to see which accounts deserve attention, what changed and who acts next.
 
