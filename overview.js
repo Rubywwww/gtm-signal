@@ -1,79 +1,67 @@
-// Read-only projection. HubSpot would own all persistent activity.
-function portfolioView(products, rows, events, selected, stage, esc) {
-  const steps = [
-    ['Find','Build the market','ICP search','Customer lookalike','Signal discovery'],
-    ['Enrich','Verify the buyer','Account & role','Relationship','Latest evidence'],
-    ['Transform','Decide who qualifies','Tier & fit','Readiness','Routing decision'],
-    ['Create','Prepare the play','Owner & audience','Sample copy or internal instruction','Success event'],
-    ['Learn','Review outcomes','Discovery','Evaluation','Pilot','Won']
-  ];
-  const streams = products.map((product,i)=>({product,i,plans:planWeek(product,rows,events)}))
-    .filter(x=>selected===-1 || selected===x.i);
-  const active = streams.flatMap(x=>x.plans);
-  const stats = [
-    active.length,
-    active.reduce((n,p)=>n+p.acc.contacts,0),
-    active.filter(p=>['Sales','Marketing'].includes(p.task.owner)).length,
-    new Set(streams.flatMap(({product,plans})=>plans.filter(p=>['Sales','Marketing'].includes(p.task.owner))
-      .map(p=>product.id+'/'+(p.task.owner==='Marketing'?p.task.id:p.acc.id)))).size,
-    streams.reduce((n,x)=>n+(CRM_SAMPLE[x.product.id]||[]).length,0)
-  ];
-  const units=['accounts','contacts','routed accounts','proposed actions','past opportunities'];
-  function cells(p,product) {
-    const signal = p.evidence[0];
-    if(stage===0) return [steps[0][2+p.profile.source],p.acc.segment,p.acc.list];
-    if(stage===1) return [p.profile.contact+' · '+p.acc.contacts+' contacts',p.profile.relationship,
-      signal ? signal.text+' · '+signal.age+'d ago':'No evidence'];
-    if(stage===2) return ['Tier '+p.profile.tier+' · '+p.fit,p.readiness.toFixed(1)+' · '+p.timing,
-      p.task.owner+' · '+(p.profile.hold || p.gaps.join(', ') || p.task.title)];
-    return [p.task.owner+' · '+(p.task.buyer||p.profile.contact),product.drafts?.[p.task.id] || p.task.action,p.task.outcome||p.task.due];
-  }
-  function detail({product:p,plans,i}) {
-    const history=CRM_SAMPLE[p.id]||[];
-    const totals=steps[4].slice(2).map((label,k)=>history.filter(level=>level>=k).length);
-    const info=[
-      p.discovery.join(' · '),
-      p.audience,
-      'Check the buying entity, apply eligibility and respect holds. Readiness measures timing only.',
-      p.positioning,
-      'Prior demo cohort · cumulative milestones, separate from the current shortlist. '+p.experiment
-    ];
-    const labels=[['Discovery route','Segment','Market'],...steps.slice(1,4).map(s=>s.slice(2))];
-    const grid = stage===4 ?
-      '<div class="milestones">'+totals.map((n,k)=>'<span>'+steps[4][k+2]+' <b>'+n+'</b></span>').join('')+'</div>' :
-      '<div class="flowrow headings"><span>Account</span>'+labels[stage].map(s=>'<span>'+s+'</span>').join('')+'</div>'+
-      plans.map(plan=>`<div class="flowrow"><button data-acc="${esc(plan.acc.id)}">${esc(plan.acc.name)} ↗</button>
-        ${cells(plan,p).map((v,k)=>'<span><small>'+labels[stage][k]+'</small>'+esc(v)+'</span>').join('')}</div>`).join('');
-    return `<section class="flowdetail"><h3>${esc(p.name)} · ${steps[stage][1]}</h3>
-      <p>${esc(info[stage])}</p>${grid}</section>`;
-  }
-  return `<div class="portfolio">
-    <div class="lead"><div><strong>Close / GTM overview</strong>
-    <h2>Turn outbound into repeatable revenue</h2>
-    <p>Compare workstreams, follow accounts through FETC and decide what Sales and Marketing should do next.</p></div>
-    <select aria-label="Filter workstreams" id="scope"><option value="-1">All workstreams</option>
-    ${products.map((p,i)=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>'+esc(p.name)+'</option>').join('')}</select></div>
-    <div class="streams">${streams.map(({product:p,plans,i})=>`<article>
-      <strong>${esc(p.audienceShort)}</strong><h3>${esc(p.name)}</h3><p>${esc(p.objective)}</p>
-      <div>${plans.length} accounts · ${plans.filter(x=>x.task.owner==='Sales').length} Sales actions · ${plans.filter(x=>x.task.owner==='Hold').length} on hold</div>
-      <button data-plan="${i}">Weekly plan →</button></article>`).join('')}</div>
-    <h3>Acquisition workflow</h3>
-    <div class="stages">${steps.map(([name],k)=>`<button data-step="${k}" aria-pressed="${stage===k}"><strong>0${k+1} / ${name}</strong><b>${stats[k]}</b> ${units[k]}</button>`).join('')}</div>
-    <p class="stagehint">${[
-      'Clay · Combine three discovery routes. Match existing companies in HubSpot before adding new records.',
-      'Clay + HubSpot · Verify contacts and source dates. Treat buying roles as hypotheses until confirmed.',
-      'Decision rules · Deduplicate by buying entity. Resolve missing evidence before activating a play.',
-      'Marketing prepares assets. Sales reviews personal outreach. Approved tasks belong in HubSpot. Shared campaigns count once.',
-      'HubSpot · Feed objections, conversion and lost deals back into the next ICP search and campaign review.'
-    ][stage]}</p>
-    ${streams.map(detail).join('')}
-    <details class="systems"><summary>Proposed architecture · How data moves</summary>
-    <p><b>Notion → Clay</b> · Product positioning and ICP guide account searches, contact enrichment and trigger monitoring.</p>
-    <p><b>Clay + HubSpot → Decision engine</b> · Match account and product IDs. Apply CRM ownership, holds and qualification before drafting any play.</p>
-    <p><b>Decision engine → Close</b> · Compare the workstreams and review recommended activity here. A human approves the next step.</p>
-    <p><b>HubSpot → Next cycle</b> · Sales manages tasks, deals and outcomes in HubSpot. Marketing reviews results and revises the product brief.</p>
-    <p>Simulated with local data. No connected services, writes or sends.</p></details></div>`;
+const $ = id=>document.getElementById(id);
+const safe = value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const model=snapshot(streams);
+let reviewing=false;
+for(const product of streams) $('scope').add(new Option(product.name,product.id));
+
+function switchTab(next) {
+  reviewing=next;
+  $('query').value='';
+  $('tier').hidden=next;
+  $('tier').value='';
+  $('filter').replaceChildren(new Option(next?'All decisions':'All stages',''));
+  for(const label of next?['Pending','Accepted','Declined']:stages) $('filter').add(new Option(label,label));
+  render();
 }
 
-// Highest milestone reached per historic demo opportunity: 0 discovery ... 3 won.
-const CRM_SAMPLE={uncheck:[0,0,1,1,2,3],platform:[0,0,0,1,2,2,3,3]};
+function accountCells(a) {
+  const [play,...steps]=a.product.plays[a.tier];
+  const age=a.age?a.age+'d ago':'Today';
+  return [safe(a.product.name), 'Tier '+a.tier,
+    `<span class="status stage${a.stage}">${stages[a.stage]}</span>`,
+    `<div>${safe(play)}</div><div class="progress"><progress value="${a.done}" max="${steps.length}" aria-label="Play steps completed"></progress>${a.done}/${steps.length} steps</div>`,
+    safe(a.owner),age];
+}
+
+function reviewCells(a) {
+  return [safe(a.product.name),safe(a.source),safe(a.reason),safe(a.owner),
+    safe(a.task),`<span class="status ${a.status}">${a.status}</span>`];
+}
+
+function render() {
+  $('feedback').textContent='';
+  const products=streams.filter(p=>!$('scope').value||p.id===$('scope').value);
+  const inScope=a=>products.includes(a.product);
+  const accounts=model.accounts.filter(inScope);
+  const prospects=model.prospects.filter(inScope);
+  const pending=prospects.filter(p=>p.status==='Pending').length;
+  $('caption').textContent='Q2 2026 · Demo snapshot as of 30 June · '+products.length+' workstream'+(products.length===1?'':'s');
+  $('metrics').innerHTML=report(products,accounts).map(({label,actual,target})=>
+    `<article><div>${label}</div><strong>${actual}</strong> / ${target}
+    <span class="delta ${actual>=target?'met':''}">${actual>=target?'✓ Target met':(target-actual)+' to go'}</span>
+    <progress aria-label="${label}" max="${target}" value="${actual}"></progress></article>`).join('');
+  $('current').innerHTML='Existing accounts <small>'+accounts.length+'</small>';
+  $('new').innerHTML='Recommendations <small>'+pending+' pending</small>';
+  $('current').setAttribute('aria-pressed',!reviewing);
+  $('new').setAttribute('aria-pressed',reviewing);
+  const rows=(reviewing?prospects:accounts).filter(a=>
+    a.name.toLowerCase().includes($('query').value.trim().toLowerCase()) &&
+    (!$('tier').value || a.tier===Number($('tier').value)) &&
+    (!$('filter').value || $('filter').value===(reviewing?a.status:stages[a.stage])));
+  rows.sort((a,b)=>reviewing?Number(b.status==='Pending')-Number(a.status==='Pending'):Number(a.stage===4)-Number(b.stage===4)||a.tier-b.tier||b.age-a.age);
+  const labels=reviewing?['Account','Workstream','Source','Why this firm','Rep','HubSpot task','Decision']:
+    ['Account','Workstream','Priority','Deal stage','Current play','Owner','Last activity'];
+  const hint=reviewing?'<p class="hint">Signal and lookalike matches route to rep tasks in HubSpot. Select an account to preview the decision.</p>':'';
+  $('rows').innerHTML=hint+(rows.length?`<table><thead><tr>${labels.map(l=>'<th>'+l+'</th>').join('')}</tr></thead>
+    <tbody>${rows.map((a,i)=>`<tr data-index="${i}"><td><button>${safe(a.name)} ↗</button></td>
+      ${(reviewing?reviewCells(a):accountCells(a)).map((v,k)=>'<td data-label="'+labels[k+1]+'">'+v+'</td>').join('')}</tr>`).join('')}</tbody></table>`:'<p class="hint">No matching accounts. Try another filter.</p>');
+  $('rows').onclick=e=>{
+    const row=e.target.closest('[data-index]');
+    if(row)openDetail(rows[Number(row.dataset.index)]);
+  };
+  $('note').textContent='Quarterly totals count accounts reaching each milestone. Workstream selection updates targets. List filters affect rows only.';
+}
+$('current').onclick=()=>switchTab(false);
+$('new').onclick=()=>switchTab(true);
+for(const id of ['scope','query','tier','filter']) $(id).oninput=render;
+switchTab(false);

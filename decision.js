@@ -1,34 +1,47 @@
-// Pure, product-independent routing. Snapshot age is relative to today.
-function planWeek(product, rows, events, asOf = 0) {
-  const decisions = [];
-  for (const {acc, s} of rows) {
-    const profile = product.accounts[acc.id];
-    if (!profile) continue;
-    const evidence = events.filter(e => e.acc === acc.id && e.ago >= asOf)
-      .map(e => ({...e, age:e.ago - asOf})).sort((a,b) => a.age - b.age);
-    const checks = Object.entries(product.requirements);
-    const failed = checks.filter(([k]) => profile[k] === false);
-    const missing = checks.filter(([k]) => profile[k] !== true);
-    if (product.size && !profile.sizeException &&
-        !Object.entries(product.size).some(([k,min]) => profile[k] >= min)) {
-      missing.push(['size','Verify practice size or document an exception']);
+const stages = ['Targeted','Engaged','Meeting held','Evaluation','Won'];
+const metrics = ['Meetings held','Evaluations started','Deals won'];
+
+// One opportunity per account per stream. All milestones occurred this quarter.
+function snapshot(products) {
+  const accounts = [], prospects = [], keys = new Set();
+  for (const product of products) {
+    function identity(id, name, owner) {
+      const key = product.id + '/' + id;
+      if (keys.has(key)) throw Error('Duplicate account: ' + key);
+      keys.add(key);
+      return {key, product, name, owner};
     }
-    const fit = failed.length ? 'Outside ICP' : missing.length ? 'Unverified' : 'Verified';
-    const gaps = (failed.length ? failed : missing).map(([,label])=>label);
-    const block = profile.suppressed ? 'Contact suppressed' : profile.hold;
-    const play = product.plays.find(p =>
-      (!p.tiers || p.tiers.includes(profile.tier)) &&
-      (!p.codes || evidence.some(e => p.codes.includes(e.code) && e.age <= p.days)));
-    let task;
-    if (block || failed.length) {
-      task = {id:'hold',owner:'Hold',title:'Pause outreach',action:block || gaps.join(' · '),due:'No contact'};
-    } else if (profile.existing) {
-      task = {id:'existing',owner:'Sales',title:'Review with account owner',action:'Check the open relationship before any new activity.',due:'This week'};
-    } else if (missing.length || !play) {
-      task = {id:'review',owner:'Research',title:'Confirm account fit',action:gaps.join(' · ') || 'Select a suitable play.',due:'Before outreach'};
-    } else task = play;
-    decisions.push({acc, profile, fit, gaps, evidence, readiness:s.total, timing:s.tier, task});
+    for (const [id,name,owner,tier,stage,done,age,next] of product.accounts) {
+      accounts.push({...identity(id,name,owner),tier,stage,done,age,next});
+    }
+    for (const [id,name,owner,source,reason,task] of product.prospects) {
+      prospects.push({...identity(id,name,owner),source,reason,task,status:'Pending'});
+    }
   }
-  return decisions.sort((a,b) => a.profile.tier-b.profile.tier || b.readiness-a.readiness);
+  return {accounts,prospects};
 }
-if (typeof module !== 'undefined') module.exports = planWeek;
+
+// Simulated HubSpot decision event. Only acceptance with a tier starts a play.
+function applyReview(model, key, status, tier) {
+  const item = model.prospects.find(p=>p.key===key);
+  if (!item || item.status !== 'Pending' || !['Accepted','Declined'].includes(status)) return false;
+  if (status==='Accepted') {
+    if (![1,2,3].includes(tier) || !item.product.plays[tier] ||
+        model.accounts.some(a=>a.key===key)) return false;
+    const {product,name,owner} = item;
+    model.accounts.push({key,product,name,owner,tier,stage:0,done:0,age:0,
+      next:product.plays[tier][1]});
+    item.tier=tier;
+  }
+  item.status=status;
+  return true;
+}
+
+function report(products,accounts) {
+  return metrics.map((label,i)=>({
+    label,
+    actual:accounts.filter(a=>products.includes(a.product) && a.stage>=i+2).length,
+    target:products.reduce((n,p)=>n+p.targets[i],0)
+  }));
+}
+if (typeof module !== 'undefined') module.exports={snapshot,applyReview,report,stages};
