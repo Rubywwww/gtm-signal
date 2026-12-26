@@ -150,8 +150,8 @@ function home(accounts,pending){
     <button id="queue">${pending} awaiting SDR review ↗<small>Confirm the tier, stakeholders and Clay draft.</small></button>
     ${signals.map((a,i)=>`<button data-signal="${i}">${safe(a.name)} · ${safe(a.product.name)} ↗<small>${safe(a.next)}</small></button>`).join('')}
     </section></div>
-    <p class="intro">Aim for faster follow-up and more qualified opportunities. Review conversion by product and segment in HubSpot.</p>`;
-    <details><summary>How engagement changes the next step</summary><p><b>Sales replies</b> pause the sequence for review. Confirm intent and a next step before opening a deal.</p><p><b>Marketing engagement</b> stays in nurture until fit and repeated interest justify MQL review. Route explicit demo requests promptly.</p></details>
+    <p class="intro">Aim for faster follow-up and more qualified opportunities. Review conversion by product and segment in HubSpot.</p>
+    <details><summary>How engagement changes the next step</summary><p><b>Sales replies</b> pause the sequence for review. Confirm intent and a next step before opening a deal.</p><p><b>Marketing engagement</b> stays in nurture until fit and repeated interest justify MQL review. Route explicit demo requests promptly.</p></details>`;
   $('rows').onclick=e=>{
     const b=e.target.closest('button');
     if(!b)return;
