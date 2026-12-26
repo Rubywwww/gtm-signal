@@ -43,3 +43,21 @@ test('accepted stakeholders join the account directory',()=>{
   assert.equal(stakeholders(data.accounts).length,before+1);
   assert.equal(data.prospects[0].feedback,'Better for a clinic');
 });
+const {sequenceFor}=require('./decision');
+test('wave history retains the action and owner after template edits',()=>{
+  const a={done:1,stage:2};
+  const history=sequenceFor(a,[{id:'mail',team:'Marketing'},{id:'email'}]).completed;
+  const revised=sequenceFor(a,[{id:'email'},{id:'mail',team:'Sales'},{id:'call'}],history);
+  assert.equal(revised.completed[0].team,'Marketing');
+  assert.equal(revised.current.id,'email');
+  assert.equal(revised.total,3);
+});
+test('finished open accounts receive new waves while won deals stay closed',()=>{
+  const a={done:2,stage:3}, steps=[{id:1},{id:2}];
+  const initial=sequenceFor(a,steps);
+  assert.equal(initial.current,undefined);
+  assert.equal(a.stage,3);
+  steps.push({id:3});
+  assert.equal(sequenceFor(a,steps,initial.completed).current.id,3);
+  assert.equal(sequenceFor({...a,stage:4},steps,initial.completed).current,undefined);
+});

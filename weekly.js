@@ -15,17 +15,34 @@ function hubLink(a){
 function accountDetail(a){
   const p=play(a.product,a.tier);
   const people=stakeholders([a]);
-  const next=a.next||p.steps[a.done]||'Review completion';
+  const {completed,pending,current}=sequence(a);
+  const next=current?.action||'No steps left';
   show(a.name,a.product.name+' · Tier '+a.tier,`
     <div class="split">${stageLabel(a)} ${hubLink(a)}</div>
     <p>${owner(a)} · Last activity ${a.age?a.age+' days ago':'today'}</p>
-    <h3>Next action</h3><p>${safe(next)}</p>
-    <h3>${a.stage===4?'Completed':'Current'} play</h3>
-    <button id="play">${safe(p.name)} ↗</button>
-    <ol>${p.steps.map((s,i)=>'<li class="'+(i<a.done?'finished':'')+'">'+safe(s)+(i===a.done?' <b>· Next</b>':'')+'</li>').join('')}</ol>
+    <h3>Account context</h3><p>${safe(a.next||'New enrolment. No prior activity recorded.')}</p>
+    <div class="split"><h3>${safe(p.name)}</h3><button id="play">Edit sequence</button></div>
+    <b>${stateText(a)}</b>
+    <ol class="timeline">${[...completed,...pending].map((wave,i)=>{
+      const done=i<completed.length;
+      return `<li class="${done?'done':i===completed.length?'current':''}">
+        <small>Wave ${i+1} · ${wave.team} · ${done?'Completed':i===completed.length?'Up next':'Planned'}</small>
+        <b>${safe(wave.title)}</b><div>${safe(wave.action)}</div>
+      </li>`;
+    }).join('')}</ol>
+    ${current?`<button id="complete" class="primary">Complete wave ${completed.length+1}</button>`:
+      `<p>${a.stage===4?'Deal won. Outreach closed.':'Sequence ended. The deal is still open. No follow-up is scheduled.'}</p>`}
+    ${completed.length>a.done?'<button id="undo">Undo last completion</button>':''}
     <h3>Stakeholders · ${people.length}</h3>
     ${people.map((person,i)=>`<button class="linked" data-person="${i}"><span>${safe(person.name)}<small>${safe(person.role)}</small></span>${safe(person.status)}</button>`).join('')||'<p>No verified contacts yet.</p>'}
     ${a.via?'<p>Enrolled via '+a.via+' · '+safe(a.source)+'</p>':''}`);
+  function updateHistory(history){
+    saved.history[a.key]=history;
+    persist('Account progress updated');
+    render();accountDetail(a);
+  }
+  if(current)$('complete').onclick=()=>updateHistory([...completed,current]);
+  if($('undo'))$('undo').onclick=()=>updateHistory(completed.slice(0,-1));
   $('play').onclick=()=>playDetail(p,a);
   document.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>personDetail(people[b.dataset.person]));
   if($('preview'))$('preview').onclick=()=>{
@@ -45,21 +62,65 @@ function personDetail(person){
   $('company').onclick=()=>accountDetail(a);
 }
 function playDetail(p,from){
-  const firms=active(p);
-  const fields={name:'Play name',marketing:'Marketing actions',sales:'Sales actions',handoff:'Handoff criteria'};
+  const firms=model.accounts.filter(a=>a.product===p.product&&a.tier===p.tier);
+  const draft=p.steps.map(w=>({...w}));
   show(p.name,p.product.name+' · Tier '+p.tier,`
-    <form id="editor">${Object.entries(fields).map(([key,label])=>`<label>${label}<textarea name="${key}" rows="${key==='name'?1:2}" maxlength="220" required>${safe(p[key])}</textarea></label>`).join('')}
-    <p>Changes apply to this workstream and tier on this device.</p><button class="primary">Save play</button></form>
-    <h3>Running accounts · ${firms.length}</h3>
-    ${firms.map((a,i)=>`<button class="linked" data-firm="${i}">${safe(a.name)}${stageLabel(a)}</button>`).join('')}`);
+    <form id="editor">
+      <label>Play name<input id="playName" type="text" maxlength="80" required value="${safe(p.name)}"></label>
+      <div id="waves"></div>
+      <button type="button" id="addWave">+ Add wave</button>
+      <p>Updates future steps for all open accounts in this tier, including those with no steps left. Completed work and won deals stay unchanged. No messages are sent.</p>
+      <button class="primary">Save sequence</button>
+    </form>
+    <h3>Accounts · ${firms.length}</h3>
+    ${firms.map((a,i)=>`<button class="linked" data-firm="${i}">${safe(a.name)}<small>${stateText(a)}</small></button>`).join('')}`);
+  function draw(focus){
+    $('waves').innerHTML=draft.map((w,i)=>`<fieldset data-wave="${i}">
+      <legend>Wave ${i+1}</legend>
+      <div class="split">
+        <select aria-label="Wave ${i+1} owner" data-field="team">
+          ${['Marketing','Sales'].map(team=>'<option '+(team===w.team?'selected':'')+'>'+team+'</option>').join('')}
+        </select>
+        <div class="moves">
+          <button type="button" data-move="-1" aria-label="Move wave ${i+1} up" ${i===0?'disabled':''}>↑</button>
+          <button type="button" data-move="1" aria-label="Move wave ${i+1} down" ${i===draft.length-1?'disabled':''}>↓</button>
+          <button type="button" data-remove aria-label="Remove wave ${i+1}" ${draft.length===1?'disabled':''}>Remove</button>
+        </div>
+      </div>
+      <input type="text" aria-label="Wave ${i+1} title" data-field="title" required maxlength="64" placeholder="Wave title" value="${safe(w.title)}">
+      <textarea aria-label="Wave ${i+1} instructions" data-field="action" required rows="3" maxlength="500" placeholder="What happens and when?">${safe(w.action)}</textarea>
+    </fieldset>`).join('');
+    if(focus!==undefined)$('waves').children[focus].querySelector('input').focus();
+  }
+  draw();
+  $('waves').oninput=e=>{
+    const el=e.target;
+    draft[Number(el.closest('fieldset').dataset.wave)][el.dataset.field]=el.value;
+  };
+  $('waves').onclick=e=>{
+    const btn=e.target.closest('button');
+    if(!btn)return;
+    const i=Number(btn.closest('fieldset').dataset.wave);
+    if(btn.hasAttribute('data-remove')){
+      draft.splice(i,1);draw(Math.min(i,draft.length-1));
+    }else{
+      const j=i+Number(btn.dataset.move);
+      [draft[i],draft[j]]=[draft[j],draft[i]];draw(j);
+    }
+  };
+  $('addWave').onclick=()=>{
+    draft.push({id:crypto.randomUUID(),team:'Marketing',title:'',action:''});
+    draw(draft.length-1);
+  };
   document.querySelectorAll('[data-firm]').forEach(b=>b.onclick=()=>accountDetail(firms[b.dataset.firm]));
   $('editor').onsubmit=e=>{
     e.preventDefault();
-    const data=Object.fromEntries(new FormData(e.target));
-    for(const key in fields)if(!data[key].trim()){e.target.elements[key].focus();return}
-    saved.edits[p.key]=data;
-    persist('Play updated');
-    render();
+    for(const el of e.target.querySelectorAll('[required]')){
+      if(!el.value.trim()){el.focus();return}
+    }
+    for(const a of firms)saved.history[a.key]=sequence(a).completed;
+    saved.edits[p.key]={name:$('playName').value.trim(),steps:draft};
+    persist('Sequence saved');render();
     if(from)accountDetail(from);else $('detail').close();
   };
 }
@@ -96,7 +157,7 @@ function digest(){
     '', 'HubSpot decisions needed ('+pending.length+')',
     ...pending.map(r=>r.owner+' · '+r.name+' · T'+r.suggested+' · '+r.task),
     '', 'No activity for 7+ days ('+stale.length+')',
-    ...stale.map(a=>a.owner+' · '+a.name+' · '+a.next),
+    ...stale.map(a=>a.owner+' · '+a.name+' · '+stateText(a)),
     '', 'Clay review · '+accounts.filter(a=>a.via==='Clay').length+' routed directly to nurture',
     ...log.map(r=>r.name+' · '+r.source+' · '+r.status+(r.tier?' T'+r.tier:'')+(r.feedback?' · '+r.feedback:'')),
     'Review declines and tier changes before adjusting next week’s matching rules.'];

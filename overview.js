@@ -19,11 +19,20 @@ function persist(message){
   try{localStorage.setItem(storageKey,JSON.stringify(saved));notify(message)}
   catch{notify(message+' · This session only')}
 }
+saved.history ||= {};
 function play(product,tier){
-  const [name,...steps]=product.plays[tier];
-  const [marketing,sales,handoff]=product.briefs[tier];
+  const [name,...waves]=product.plays[tier];
   const key=product.id+'/'+tier;
-  return {key,product,tier,name,steps,marketing,sales,handoff,...saved.edits[key]};
+  const steps=waves.map(([team,title,action],i)=>({id:'wave'+i,team,title,action}));
+  return {key,product,tier,name,steps,...saved.edits[key]};
+}
+function sequence(a){
+  return sequenceFor(a,play(a.product,a.tier).steps,saved.history[a.key]);
+}
+function stateText(a){
+  const {completed,total,current}=sequence(a);
+  return current ? 'Wave '+(completed.length+1)+' of '+total+' · '+current.team :
+    completed.length+'/'+total+' done · '+(a.stage===4?'Won':'No steps left');
 }
 const views=['Accounts','People','Plays','Sales review'];
 let view=0;
@@ -34,7 +43,8 @@ const stageLabel=a=>'<span class="dot s'+a.stage+'">'+stages[a.stage]+'</span>';
 const primary=(label,sub)=>'<button class="rowname">'+safe(label)+'</button><small>'+safe(sub)+'</small>';
 const progress=a=>{
   const p=play(a.product,a.tier);
-  return '<span class="playname">'+safe(p.name)+'</span><small><progress value="'+a.done+'" max="'+p.steps.length+'" aria-label="Completed steps"></progress> '+a.done+'/'+p.steps.length+'</small>';
+  const {current}=sequence(a);
+  return '<span class="playname">'+safe(current?.title||p.name)+'</span><small>'+safe(stateText(a))+'</small>';
 };
 const productName=a=>safe(a.product.name);
 const owner=a=>safe(a.tier===3?'Clay':a.owner);
@@ -71,20 +81,21 @@ function render(){
   const summary=[
     '<span>Q2 goals</span>'+report(products(),accounts).map(m=>`<span>${m.label} <b>${m.actual}/${m.target}</b>${m.actual>=m.target?' ✓':''}</span>`).join(''),
     'Open a contact to see the last interaction and related account.',
-    'Marketing and Sales share one plan per tier and workstream. Select a play to edit it.',
+    'Select a sequence to add, reorder or assign waves.',
     'HubSpot tasks for Tier 1 and 2 only. Tier 3 goes straight to Clay nurture.'
   ];
   $('summary').innerHTML=summary[view];
   let labels,cells;
   if(view===0){
-    labels=['Account','Stage','Current play','Owner','People','Last touch'];
+    labels=['Account','Stage','Play progress','Owner','People','Last touch'];
     cells=a=>[primary(a.name, tierText(a.tier)+' · '+a.product.name),stageLabel(a),progress(a),owner(a),a.people.length,age(a)];
   }else if(view===1){
     labels=['Stakeholder','Status','Account','Last interaction','Owner'];
     cells=p=>[primary(p.name,p.role),safe(p.status),safe(p.account.name)+'<small>'+tierText(p.account.tier)+' · '+productName(p.account)+'</small>',safe(p.last),owner(p.account)];
   }else if(view===2){
-    labels=['Play','Running','Marketing','Sales','Handoff'];
-    cells=p=>[primary(p.name,'Tier '+p.tier+' · '+p.product.name),active(p).length+' active',safe(p.marketing),safe(p.sales),safe(p.handoff)];
+    labels=['Play','Running','Wave sequence'];
+    cells=p=>[primary(p.name,'Tier '+p.tier+' · '+p.product.name),active(p).length+' active',
+      '<div class="chain">'+p.steps.map((w,i)=>'<span><small>'+ (i+1)+' · '+w.team+'</small>'+safe(w.title)+'</span>').join('')+'</div>'];
   }else{
     labels=['Suggestion','Decision','Why now','Rep','HubSpot'];
     cells=p=>[primary(p.name,'Suggested T'+p.suggested+' · '+p.product.name),safe(p.status)+(p.tier?' · T'+p.tier:''),safe(p.reason)+'<small>'+safe(p.source)+'</small>',safe(p.owner),safe(p.task)];
@@ -95,7 +106,7 @@ function render(){
     if(tr)[accountDetail,personDetail,playDetail,reviewDetail][view](filtered[Number(tr.dataset.index)]);
   };
 }
-function active(p){return model.accounts.filter(a=>a.product===p.product&&a.tier===p.tier&&a.stage!==4)}
+function active(p){return model.accounts.filter(a=>a.product===p.product&&a.tier===p.tier&&sequence(a).current)}
 for(const p of streams)$('scope').add(new Option(p.name,p.id));
 for(const id of ['scope','tier','query','filter'])$(id).oninput=render;
 document.querySelector('nav').onclick=e=>{

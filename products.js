@@ -6,22 +6,25 @@ const streams = [
     path: 'Stock replay → regional trial → annual store licence',
     targets: [5, 3, 1],
     plays: {
-      1: ['Private stock replay', 'Choose stores', 'Replay transfers', 'Agree regional trial', 'Review rollout'],
-      2: ['Merchandising clinic', 'Invite planners', 'Host clinic', 'Share replenishment plan'],
-      3: ['Stockroom field guide', 'Send guide', 'Invite to open demo', 'Share recording']
-    },
-    briefs:{
-      1:['Send the three-store comparison and stock replay invitation.','Confirm the buyer and book a regional trial.','Sales takes over once the buyer shares a stock scenario.'],
-      2:['Run a clinic for planners and share the replenishment worksheet.','Follow up on requests for a private review.','Pass the completed worksheet and named buyer to Sales.'],
-      3:['Publish the field guide and invite readers to the open demo.','No proactive outreach.','Return explicit requests to Clay for reassessment.']
+      1: ['Stock discrepancy outreach',
+        ['Marketing','Chocolate mailer','Send a chocolate bar with a QR link to a stock replay. Confirm delivery before handing over.'],
+        ['Sales','Personalised finding','After delivery, email the merchandising lead a verified stock mismatch from their sample data. Offer to replay the transfer together.']],
+      2: ['Merchandising clinic',
+        ['Marketing','Invite planners','Send a clinic invitation to regional planners.'],
+        ['Marketing','Host the clinic','Compare replenishment choices. Capture requests for a private review.'],
+        ['Sales','Private follow-up','Send the requested plan and agree a review date.']],
+      3: ['Stockroom field guide',
+        ['Marketing','Share guide','Send the stockroom field guide to eligible subscribers.'],
+        ['Marketing','Demo invitation','Invite readers to the open demo.'],
+        ['Marketing','Send recording','Share the replay and flag evaluation requests for review.']]
     },
     accounts: [
-      ['a1','Palegrove Apparel','Jo Chen',1,2,2,2,'Compare transfer costs across three shops'],
+      ['a1','Palegrove Apparel','Jo Chen',1,2,1,2,'Mailer delivered. Buyer asked about transfer costs across three shops.'],
       ['a2','Rindle Studio','Jo Chen',2,1,1,4,'Confirm the planning lead can attend'],
       ['a3','Cloud Hem','Sam Vale',3,0,1,11,'Check whether the guide reached the buyer'],
-      ['a4','Moss & Spindle','Sam Vale',1,3,3,1,'Review pilot results with regional leads'],
+      ['a4','Moss & Spindle','Sam Vale',1,3,2,1,'Review pilot results with regional leads'],
       ['a5','Purlway Stores','Jo Chen',2,2,2,7,'Send the replenishment plan'],
-      ['a6','Thimble North','Sam Vale',1,4,4,6,'Hand over store rollout to onboarding']
+      ['a6','Thimble North','Sam Vale',1,4,2,6,'Hand over store rollout to onboarding']
     ],
     prospects: [
       ['p1','Birchweft','Jo Chen','Signal','Hiring a regional inventory planner',1,'HS-1041'],
@@ -35,14 +38,19 @@ const streams = [
     path: 'Site review → seasonal pilot → group subscription',
     targets: [4, 3, 1],
     plays: {
-      1: ['On-site energy review', 'Select property', 'Map occupancy', 'Run seasonal pilot', 'Agree group rollout'],
-      2: ['Facilities roundtable', 'Invite operators', 'Compare schedules', 'Share site checklist'],
-      3: ['Energy savings webinar', 'Send invitation', 'Host webinar', 'Share recording']
-    },
-    briefs:{
-      1:['Prepare an occupancy comparison for one property.','Agree pilot dates with the facilities lead.','Hand off once the group selects a test property.'],
-      2:['Host a peer roundtable and share the site checklist.','Qualify benchmark requests from operators.','Introduce Sales when a facilities lead requests a site review.'],
-      3:['Send the webinar invitation and recording.','No proactive outreach.','Reassess in Clay after a specific evaluation request.']
+      1: ['On-site energy review',
+        ['Sales','Choose a hotel','Agree a test property with the facilities lead.'],
+        ['Marketing','Prepare comparison','Send the occupancy and heating schedule comparison.'],
+        ['Sales','Run the pilot','Review the comparison and agree a seasonal pilot.'],
+        ['Sales','Rollout review','Discuss pilot outcomes and group rollout.']],
+      2: ['Facilities roundtable',
+        ['Marketing','Invite operators','Invite facilities leads to a peer discussion.'],
+        ['Marketing','Host roundtable','Compare heating schedules and collect benchmark requests.'],
+        ['Sales','Site follow-up','Share the checklist with interested operators and book a site review.']],
+      3: ['Energy savings webinar',
+        ['Marketing','Invite subscribers','Share the public webinar invitation.'],
+        ['Marketing','Host webinar','Show a sample comparison.'],
+        ['Marketing','Share replay','Send the recording and review specific requests.']]
     },
     accounts: [
       ['b1','Ember Quay Hotels','Ari Moss',1,3,2,3,'Agree pilot dates with the property lead'],

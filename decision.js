@@ -49,3 +49,12 @@ function stakeholders(accounts){
   return accounts.flatMap(account=>account.people.map(([name,role,status,last])=>({account,name,role,status,last})));
 }
 if(typeof module!=='undefined')module.exports={snapshot,applyReview,report,stages,stakeholders};
+
+// Keep finished work as snapshots. Template edits can only change future steps.
+function sequenceFor(account,template,history){
+  const completed=history || template.slice(0,account.done);
+  const ids=new Set(completed.map(w=>w.id));
+  const pending=account.stage===4?[]:template.filter(w=>!ids.has(w.id));
+  return {completed,pending,total:completed.length+pending.length,current:pending[0]};
+}
+if(typeof module!=='undefined')module.exports.sequenceFor=sequenceFor;

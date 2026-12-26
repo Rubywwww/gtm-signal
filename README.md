@@ -8,9 +8,15 @@ A shared view of accounts, people and campaigns across multiple Clay workstreams
 
 1. **Accounts** — Filter to Tier 1. See the deal stage and current campaign progress together. Open a firm for its next action, play steps, stakeholders and HubSpot record preview.
 2. **People** — Search across both workstreams by name, role or company. Check individual engagement and last interaction. A contact can still be unengaged while their account is evaluating a product.
-3. **Plays** — Select a tier and edit the Marketing actions, Sales actions and handoff criteria together. Open any active account from the play. Edits update the shared local plan for that product and tier.
+3. **Plays** — Open a play to assign each wave to Marketing or Sales. Add, reorder or remove waves, then save the sequence. Open an account from the same panel to check its progress.
 4. **Sales review** — Inspect a suggested Tier 1 or 2 match and its reason. Accept the suggestion, change between those tiers or decline. Acceptance starts the matching play once and adds known contacts to People. Declines stay in review history. Tier 3 goes directly to the workstream’s Clay nurture play with no sales task.
 5. **Slack digest** — Preview or copy the current workstream summary, pending tasks, seven-day inactivity flags and rep feedback. Use declines and tier changes to review matching criteria each week.
+
+## Follow a sequence
+
+Open **Palegrove Apparel**. Marketing has completed the chocolate mailer. Sales owns the personalised finding email. Mark the second wave complete to see the sequence end while the deal stays at Meeting held. Compare **Moss & Spindle**, where both waves are already complete and the evaluation is still open.
+
+Use **Edit sequence → Add wave** to queue a follow-up. Each account keeps a snapshot of completed steps. Edits affect pending work for all open accounts in the same tier, including previously finished sequences. Won deals remain closed. Progress updates apply only to the selected account, and the last manual completion can be undone. These controls do not send messages.
 
 ## Proposed architecture
 
