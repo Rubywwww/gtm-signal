@@ -1,4 +1,4 @@
-# GTM Signal Platform
+# GTM Signal
 
 **What changed at the accounts we know, and where should we look next?**
 
